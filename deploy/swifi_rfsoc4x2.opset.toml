@@ -1,0 +1,2358 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 SWiFi Contributors @ UCSD
+schema = 1
+bitstream_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+radio_tip = "SWiFi v1.0.0 (swifi_soc on AMD RFSoC 4x2, 250 MHz core / 500 MHz SD-FEC)"
+abi_rev = 3
+# Operating-set template for SWiFi on RFSoC 4x2. scripts/build_bitstream.tcl
+# automatically stamps bitstream_sha256 with the SHA-256 of the locally built
+# swifi_rfsoc4x2.bit into build/artifacts/swifi_rfsoc4x2.opset.toml.
+[limits]
+rx_max_ampdu_bytes = 65535       # 65,535 B UL RX A-MPDU
+rx_max_psdu_bytes = 3895         # minimum single-MPDU PSDU budget
+tx_max_psdu_bytes = 395264       # 256-MPDU / 395.2 KB DL PSDU
+tx_max_ampdu_bytes = 395264      # 256-MPDU / 395.2 KB DL A-MPDU
+tx_max_ampdu_bytes_by_mcs = [4911, 9825, 14739, 19653, 29481, 39309, 44223, 49137, 58965, 58965, 58965, 58965, 58965, 58965]
+
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.02 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: 6 Mb/s ACK 3,489 clocks (v6_sifs, v5_5b0); RTS -> CTS on Link 0 late 6,562 (v10_rts_l0)"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.04 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.05 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: 24 Mb/s data ACK 3,486 clocks (live_1)"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.19 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "nonht"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.22 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.05 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.08 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.16 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: HT-MF MCS 4 short GI on time (v5_5c3)"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.23 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.26 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.05 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.11 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.16 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.22 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.32 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.43 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.49 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "ht"
+width_mhz = 40
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.54 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.31 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.34 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.46 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 10
+tx = "calculated"
+tx_why = "needs 0.52 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 20
+mcs = 11
+tx = "calculated"
+tx_why = "needs 0.57 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.55 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.62 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.69 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.83 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.92 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 10
+tx = "calculated"
+tx_why = "needs 1.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 40
+mcs = 11
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.29 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.43 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.58 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.86 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 5
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 6
+tx = "calculated"
+tx_why = "needs 1.30 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 7
+tx = "calculated"
+tx_why = "needs 1.44 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, 5,104 to 6,251 clocks at a = 1..4 (v8_vec11..14)"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 8
+tx = "calculated"
+tx_why = "needs 1.73 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 9
+tx = "calculated"
+tx_why = "needs 1.92 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 10
+tx = "calculated"
+tx_why = "needs 2.16 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 80
+mcs = 11
+tx = "calculated"
+tx_why = "needs 2.40 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.29 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.58 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.86 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 3
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 4
+tx = "calculated"
+tx_why = "needs 1.73 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 5
+tx = "calculated"
+tx_why = "needs 2.31 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 6
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 7
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 8
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 9
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 10
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "he"
+width_mhz = 160
+mcs = 11
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, EHT MU MCS 0 without PE: reply 5,560 clocks (live_2)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: EHT MU MCS 4, 371 B, on time (v8_vec1)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.31 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.34 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.46 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 10
+tx = "calculated"
+tx_why = "needs 0.52 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 11
+tx = "calculated"
+tx_why = "needs 0.57 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: EHT MU MCS 11, PE 20, on time (v8_vec2)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 12
+tx = "calculated"
+tx_why = "needs 0.62 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 20
+mcs = 13
+tx = "calculated"
+tx_why = "needs 0.69 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.55 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.62 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.69 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.83 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.92 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: EHT MU MCS 9 on time (v8_vec3)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 10
+tx = "calculated"
+tx_why = "needs 1.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 11
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 12
+tx = "calculated"
+tx_why = "needs 1.24 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 40
+mcs = 13
+tx = "calculated"
+tx_why = "needs 1.38 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.29 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.43 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.58 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.86 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, on time at 4 symbols, 3,820 to 3,949 clocks at 16 to 128 symbols (v8_imp2..8)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 5
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, 4,124 to 4,450 clocks (v8_imp9..17)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 6
+tx = "calculated"
+tx_why = "needs 1.30 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, 4,022 to 4,246 clocks (v8_imp18..26)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 7
+tx = "calculated"
+tx_why = "needs 1.44 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, 4,178 to 5,240 clocks at a = 1..4 (v8_vec7..10)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 8
+tx = "calculated"
+tx_why = "needs 1.73 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 9
+tx = "calculated"
+tx_why = "needs 1.92 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "s23o settled gate: late, 3,750 clocks at 1,500 B (v8_vec4)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 10
+tx = "calculated"
+tx_why = "needs 2.16 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 11
+tx = "calculated"
+tx_why = "needs 2.40 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: EHT MU MCS 11, PE 20, 2,289 B, on time (v8_vec5)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 12
+tx = "open"
+tx_why = "needs 2.59 bits/clock; measured transmit underflow at 160 MHz MCS 8 and 13 puts the chain at about 2.79"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 80
+mcs = 13
+tx = "open"
+tx_why = "needs 2.88 bits/clock; measured transmit underflow at 160 MHz MCS 8 and 13 puts the chain at about 2.79"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.29 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.58 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.86 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 3
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 4
+tx = "calculated"
+tx_why = "needs 1.73 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 5
+tx = "calculated"
+tx_why = "needs 2.31 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 6
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 7
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 8
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "s23o settled gate: late, no reply at 16 and 60 KB (v8_vec15, v8_vec17)"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 9
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 10
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 11
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 12
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 0
+format = "eht"
+width_mhz = 160
+mcs = 13
+tx = "calculated"
+tx_why = "tx_enc_split4 7.68 bits/cc (TX_MAX_MCS_160=13); live silicon verified up to MCS10"
+rx = "open"
+rx_why = "s23o settled gate: late, no reply at 64 KB (v8_vec16)"
+
+[[row]]
+link = 1
+format = "dsss"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.00 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: 1 Mb/s long preamble on time (v6_vec2, v7_dsss_badfcs)"
+
+[[row]]
+link = 1
+format = "dsss"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.00 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: 2 Mb/s short preamble on time (v6_vec3)"
+
+[[row]]
+link = 1
+format = "dsss"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.01 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "dsss"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.01 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.02 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.04 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.05 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.19 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "nonht"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.22 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: all eight rates on time (v10_l1_all8); RTS -> CTS on time (v10_rts_l1)"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "measured"
+rx_why = "s23o settled gate: HT-MF MCS 0 long GI on time (v5_5c4)"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.05 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.08 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.16 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.23 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.26 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.05 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.11 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.16 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.22 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.32 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.43 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.49 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "ht"
+width_mhz = 40
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.54 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.31 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.34 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.46 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 10
+tx = "calculated"
+tx_why = "needs 0.52 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 20
+mcs = 11
+tx = "calculated"
+tx_why = "needs 0.57 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.55 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.62 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.69 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.83 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.92 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 10
+tx = "calculated"
+tx_why = "needs 1.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 40
+mcs = 11
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.10 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.31 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.34 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.46 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 10
+tx = "calculated"
+tx_why = "needs 0.52 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 11
+tx = "calculated"
+tx_why = "needs 0.57 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 12
+tx = "calculated"
+tx_why = "needs 0.62 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 20
+mcs = 13
+tx = "calculated"
+tx_why = "needs 0.69 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 0
+tx = "calculated"
+tx_why = "needs 0.07 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 1
+tx = "calculated"
+tx_why = "needs 0.14 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 2
+tx = "calculated"
+tx_why = "needs 0.21 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 3
+tx = "calculated"
+tx_why = "needs 0.28 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 4
+tx = "calculated"
+tx_why = "needs 0.41 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 5
+tx = "calculated"
+tx_why = "needs 0.55 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 6
+tx = "calculated"
+tx_why = "needs 0.62 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 7
+tx = "calculated"
+tx_why = "needs 0.69 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 8
+tx = "calculated"
+tx_why = "needs 0.83 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 9
+tx = "calculated"
+tx_why = "needs 0.92 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 10
+tx = "calculated"
+tx_why = "needs 1.03 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 11
+tx = "calculated"
+tx_why = "needs 1.15 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 12
+tx = "calculated"
+tx_why = "needs 1.24 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 40
+mcs = 13
+tx = "calculated"
+tx_why = "needs 1.38 bits/clock against the chain's measured 2.79 (10 % margin)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+# Wave D2b: Link 1 80 MHz rows (shared 601-tap FIRs, Verilator cosim verified)
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 0
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 1
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 2
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 3
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 4
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 5
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 6
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 7
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 8
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 9
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 10
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "he"
+width_mhz = 80
+mcs = 11
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 0
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 1
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 2
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 3
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 4
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 5
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 6
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 7
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 8
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 9
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 10
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 11
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 12
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"
+
+[[row]]
+link = 1
+format = "eht"
+width_mhz = 80
+mcs = 13
+tx = "calculated"
+tx_why = "Wave D2b Link 1 80 MHz verified in Verilator cosim (160+80 MHz STR PHY)"
+rx = "open"
+rx_why = "not measured on s23o"

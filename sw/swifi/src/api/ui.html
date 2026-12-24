@@ -1,0 +1,2179 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SWiFi — Router Console</title>
+<style>
+:root{
+  --bg:#0b1120;--bg2:#0f172a;--surf:#131c31;--surf2:#1a2640;--surf-hover:#1e2c4a;
+  --bdr:rgba(148,163,184,.16);--bdr2:rgba(148,163,184,.28);
+  --txt:#f1f5f9;--txt2:#94a3b8;--muted:#64748b;
+  --acc:#3b82f6;--acc-soft:rgba(59,130,246,.14);--acc2:#06b6d4;
+  --ok:#10b981;--ok-soft:rgba(16,185,129,.14);
+  --warn:#f59e0b;--warn-soft:rgba(245,158,11,.15);
+  --err:#ef4444;--err-soft:rgba(239,68,68,.15);
+  --violet:#8b5cf6;--violet-soft:rgba(139,92,246,.15);
+  --shadow:0 8px 30px rgba(2,6,23,.35);
+  --radius:14px;--radius-sm:9px;--sidebar-w:244px;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+html[data-theme="light"]{
+  --bg:#f4f7fb;--bg2:#ffffff;--surf:#ffffff;--surf2:#f1f5f9;--surf-hover:#e8eef6;
+  --bdr:rgba(15,23,42,.10);--bdr2:rgba(15,23,42,.18);
+  --txt:#0f172a;--txt2:#475569;--muted:#64748b;
+  --acc:#2563eb;--acc-soft:rgba(37,99,235,.10);--acc2:#0891b2;
+  --ok:#059669;--ok-soft:rgba(5,150,105,.12);
+  --warn:#d97706;--warn-soft:rgba(217,119,6,.12);
+  --err:#dc2626;--err-soft:rgba(220,38,38,.12);
+  --violet:#7c3aed;--violet-soft:rgba(124,58,237,.12);
+  --shadow:0 6px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12.5px}
+
+/* App Shell */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--bg2);border-right:1px solid var(--bdr);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:40;transition:width .2s ease,transform .2s ease}
+.sidebar.collapsed{width:56px}
+.sidebar.collapsed .nav-label,.sidebar.collapsed .brand-text,.sidebar.collapsed .nav-section,.sidebar.collapsed .sb-foot-txt,.sidebar.collapsed .nav-badge{display:none}
+.sidebar.collapsed .nav-section.lab{display:block;font-size:0;padding:0;margin:8px 6px;border-top:1px solid var(--bdr)}
+.sidebar.collapsed .brand{justify-content:center;padding:12px 0;gap:0}
+.sidebar.collapsed .brand-mark{width:32px;height:32px}
+.sidebar.collapsed .nav-scroll{padding:8px 6px}
+.sidebar.collapsed .nav-item{width:40px;height:38px;margin:3px auto;padding:0;gap:0;justify-content:center}
+.sidebar.collapsed .nav-item.active::before{display:none}
+.sidebar.collapsed .sb-foot{justify-content:center;padding:8px 0;gap:0}
+#btn-collapse svg{transition:transform .2s ease}
+.sidebar.collapsed #btn-collapse svg{transform:rotate(180deg)}
+.brand{display:flex;align-items:center;gap:11px;padding:16px 16px 14px;border-bottom:1px solid var(--bdr)}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:grid;place-items:center;flex-shrink:0;box-shadow:0 4px 14px rgba(37,99,235,.35)}
+.brand-mark svg{width:20px;height:20px;color:#fff}
+.brand-text{min-width:0}
+.brand-name{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.brand-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-scroll{flex:1;overflow-y:auto;padding:12px 10px}
+.nav-section{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 10px 6px}
+.nav-section.lab{margin-top:8px;padding-top:14px;border-top:1px solid var(--bdr)}
+.nav-item{width:100%;display:flex;align-items:center;gap:11px;padding:9px 11px;margin:2px 0;border:none;border-radius:10px;background:transparent;color:var(--txt2);font:500 13.5px var(--font);cursor:pointer;text-align:left;position:relative;transition:background .15s,color .15s}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.85}
+.nav-item:hover{background:var(--surf-hover);color:var(--txt)}
+.nav-item.active{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.nav-item.active svg{opacity:1;color:var(--acc)}
+.nav-item.active::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+.nav-badge{margin-left:auto;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--surf2);color:var(--txt2)}
+.sb-foot{padding:10px;border-top:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--bdr);background:var(--surf);color:var(--txt2);display:grid;place-items:center;cursor:pointer;transition:.15s}
+.icon-btn:hover{border-color:var(--bdr2);color:var(--txt);background:var(--surf2)}
+.icon-btn svg{width:16px;height:16px}
+
+/* Main workspace + Topbar */
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg2) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--bdr);padding:10px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tb-left{display:flex;align-items:center;gap:12px;min-width:0}
+.menu-btn{display:none}
+.page-title{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.tb-pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--bdr);background:var(--surf);font-size:12px;font-weight:500;color:var(--txt2);cursor:pointer;transition:.15s;white-space:nowrap}
+.pill:hover{border-color:var(--bdr2);color:var(--txt)}
+.pill strong{color:var(--txt);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.dot.err{background:var(--err);box-shadow:0 0 0 3px var(--err-soft)}
+
+/* Content area */
+.content{flex:1;padding:22px;max-width:1420px;width:100%;margin:0 auto;padding-bottom:84px}
+.page{display:none;animation:fade .16s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Async RFDC Banner */
+.rfdc-banner{display:none;margin:0 0 16px;padding:12px 16px;border-radius:var(--radius);border:1px solid rgba(59,130,246,.35);background:var(--acc-soft);align-items:center;gap:12px}
+.rfdc-banner.show{display:flex}
+.spinner{width:16px;height:16px;border:2px solid rgba(59,130,246,.25);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Cards & Grids */
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.card-title{font-size:14.5px;font-weight:700;letter-spacing:-.01em;margin:0}
+.card-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-hero{grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr)}
+.mt{margin-top:16px}
+
+/* KPI Tiles */
+.kpi{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px}
+.kpi-lbl{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between}
+.kpi-val{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.kpi-sub{font-size:12px;color:var(--txt2)}
+
+/* Interactive Topology Map */
+.topo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;overflow-x:auto}
+.topo-node{flex:1;min-width:165px;background:var(--surf2);color:var(--txt);border:1px solid var(--bdr);border-radius:12px;padding:13px 14px;cursor:pointer;transition:.16s;display:flex;align-items:center;gap:12px;text-align:left}
+.topo-node:hover{border-color:var(--acc);transform:translateY(-1px);box-shadow:0 6px 18px rgba(59,130,246,.14)}
+.topo-ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex-shrink:0}
+.topo-ico.blue{background:var(--acc-soft);color:var(--acc)}
+.topo-ico.green{background:var(--ok-soft);color:var(--ok)}
+.topo-ico.cyan{background:rgba(6,182,212,.14);color:var(--acc2)}
+.topo-ico.violet{background:var(--violet-soft);color:var(--violet)}
+.topo-ico svg{width:20px;height:20px}
+.topo-t{font-size:13px;font-weight:700;line-height:1.2;color:var(--txt)}
+.topo-s{font-size:11.5px;color:var(--txt2);margin-top:2px}
+.topo-wire{width:38px;flex-shrink:0;height:2px;background:linear-gradient(90deg,var(--bdr2),var(--acc),var(--bdr2));position:relative}
+.topo-wire::after{content:"";position:absolute;right:-2px;top:-3px;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+
+/* Canvas Charts */
+.chart-wrap{position:relative;width:100%;height:245px}
+.chart-wrap.sm{height:190px}
+.chart-wrap canvas{width:100%;height:100%;display:block}
+.chart-tip{position:absolute;pointer-events:none;display:none;background:var(--bg2);border:1px solid var(--bdr2);border-radius:10px;padding:8px 11px;font-size:12px;box-shadow:var(--shadow);z-index:10;min-width:155px}
+.legend{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--txt2);flex-wrap:wrap}
+.leg-dot{width:10px;height:3px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:middle}
+.leg-toggle{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--bdr2);background:transparent;color:var(--txt2);font:600 11.5px var(--font);cursor:pointer;transition:.15s}
+.leg-toggle:hover{border-color:var(--acc);color:var(--txt)}
+.leg-toggle.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.leg-sw{width:16px;height:0;display:inline-block;border-top-width:2px;border-top-color:currentColor}
+.leg-sw.dash{border-top-style:dashed}
+.leg-sw.dot{border-top-style:dotted}
+
+/* Wi-Fi QR Card */
+.qr-card{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.qr-box{width:144px;height:144px;border-radius:12px;background:#fff;padding:10px;flex-shrink:0;border:1px solid var(--bdr);display:grid;place-items:center}
+.qr-box.qr-hidden{background:var(--bg2);color:var(--txt2);padding:12px;text-align:center;font-size:12px;line-height:1.4}
+.qr-box svg{width:100%;height:100%;display:block}
+.qr-meta{flex:1;min-width:170px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid transparent}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.blue{background:var(--acc-soft);color:var(--acc)}
+.tag.cyan{background:rgba(6,182,212,.14);color:var(--acc2)}
+.tag.violet{background:var(--violet-soft);color:var(--violet)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.err{background:var(--err-soft);color:var(--err)}
+.tag.muted{background:var(--surf2);color:var(--txt2);border-color:var(--bdr)}
+
+/* Forms & Controls */
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld label{font-size:12px;font-weight:600;color:var(--txt2)}
+.fld input[type=text],.fld input[type=password],.fld input[type=number],.fld select,.fld textarea{
+  width:100%;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt);font:13.5px var(--font);outline:none;transition:.15s
+}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-right:40px}
+.pw-eye{position:absolute;right:8px;background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;display:grid;place-items:center}
+.pw-eye:hover{color:var(--txt)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:var(--surf2);border:1px solid var(--bdr)}
+.sw-t{font-size:13px;font-weight:600}
+.sw-s{font-size:11.5px;color:var(--muted)}
+.switch{position:relative;width:42px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:var(--muted);border-radius:999px;cursor:pointer;transition:.2s;opacity:.5}
+.slider::before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.switch input:checked+.slider{background:var(--acc);opacity:1}
+.switch input:checked+.slider::before{transform:translateX(18px)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:var(--radius-sm);border:1px solid var(--bdr2);background:var(--surf2);color:var(--txt);font:600 13px var(--font);cursor:pointer;transition:.15s;text-decoration:none}
+.btn:hover{background:var(--surf-hover);border-color:var(--acc)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{background:var(--err-soft);border-color:rgba(239,68,68,.35);color:var(--err)}
+.btn.danger:hover{background:var(--err);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn svg{width:15px;height:15px}
+
+/* WAN Radio Tiles */
+.wan-tile{border:2px solid var(--bdr);border-radius:14px;padding:18px;background:var(--surf2);cursor:pointer;transition:.16s;position:relative}
+.wan-tile:hover{border-color:var(--bdr2)}
+.wan-tile.selected{border-color:var(--acc);background:color-mix(in srgb,var(--acc-soft) 55%,var(--surf2))}
+.wan-radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;flex-shrink:0}
+.wan-tile.selected .wan-radio{border-color:var(--acc)}
+.wan-tile.selected .wan-radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--bdr);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+tr.clickable{cursor:pointer;transition:background .12s}
+tr.clickable:hover td{background:var(--surf2)}
+.sig-bars{display:inline-flex;align-items:flex-end;gap:2px;height:13px;vertical-align:middle;margin-right:6px}
+.sig-bars span{width:3px;border-radius:1.5px;background:var(--bdr2)}
+.sig-bars span.on{background:var(--ok)}
+.sig-bars.med span.on{background:var(--warn)}
+.sig-bars.low span.on{background:var(--err)}
+
+/* Sticky Unsaved Changes Bar */
+.save-bar{position:fixed;bottom:18px;left:50%;transform:translate(-50%,110px);z-index:55;background:var(--bg2);border:1px solid var(--acc);box-shadow:0 12px 40px rgba(2,6,23,.55);border-radius:14px;padding:11px 16px;display:flex;align-items:center;gap:14px;transition:transform .22s cubic-bezier(.2,.8,.2,1);max-width:92vw}
+.save-bar.show{transform:translate(-50%,0)}
+
+/* Slide-over Client Inspector Drawer */
+.drawer-bg{position:fixed;inset:0;background:rgba(2,6,23,.55);backdrop-filter:blur(3px);z-index:60;display:none}
+.drawer-bg.show{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:410px;max-width:94vw;background:var(--bg2);border-left:1px solid var(--bdr);z-index:65;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.drawer-hd{padding:18px 20px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.drawer-body{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+
+/* Toast Notifications */
+.toasts{position:fixed;top:64px;right:18px;z-index:80;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.toast{background:var(--bg2);border:1px solid var(--bdr2);border-left:4px solid var(--acc);border-radius:10px;padding:11px 14px;box-shadow:var(--shadow);font-size:13px;animation:fade .18s ease}
+.toast.ok{border-left-color:var(--ok)}.toast.warn{border-left-color:var(--warn)}.toast.err{border-left-color:var(--err)}
+
+/* Auth Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.65);backdrop-filter:blur(4px);z-index:90;display:none;place-items:center;padding:16px}
+.modal-bg.show{display:grid}
+.modal{background:var(--bg2);border:1px solid var(--bdr2);border-radius:16px;padding:24px;width:390px;max-width:100%;box-shadow:var(--shadow)}
+
+/* Subchannel CCA cells & Logs */
+.cca-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.cca-cell{padding:10px 6px;border-radius:9px;text-align:center;border:1px solid var(--bdr);background:var(--surf2)}
+.log-box{background:var(--bg);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;height:280px;overflow-y:auto;font:12px/1.55 var(--mono)}
+
+@media(max-width:1024px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-hero{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%)}
+  .sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  .menu-btn{display:grid}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .content{padding:14px;padding-bottom:90px}
+  .topbar{padding:10px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Collapsible Left Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">SWiFi</div>
+        <div class="brand-sub" id="sb-host">Wi-Fi 8 Router</div>
+      </div>
+    </div>
+    <nav class="nav-scroll" id="nav">
+      <div class="nav-section">Router</div>
+      <button class="nav-item active" data-page="overview" title="Overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span class="nav-label">Overview</span>
+      </button>
+      <button class="nav-item" data-page="wifi" title="Wi-Fi Networks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        <span class="nav-label">Wi-Fi Networks</span>
+      </button>
+      <button class="nav-item" data-page="clients" title="Clients">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span class="nav-label">Clients</span>
+        <span class="nav-badge num" id="nav-sta-cnt">0</span>
+      </button>
+      <button class="nav-item" data-page="wan" title="WAN &amp; Network">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+        <span class="nav-label">WAN &amp; Network</span>
+      </button>
+      <button class="nav-item" data-page="security" title="Security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="nav-label">Security</span>
+      </button>
+
+      <div class="nav-section lab">Advanced / Lab</div>
+      <button class="nav-item" data-page="rf" title="RF &amp; Radio Tuning">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+        <span class="nav-label">RF &amp; Radio Tuning</span>
+      </button>
+      <button class="nav-item" data-page="isac" title="ISAC / Sensing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l2.5-7 4 14 3.5-10 2 3H22"/></svg>
+        <span class="nav-label">ISAC / Sensing</span>
+      </button>
+      <button class="nav-item" data-page="diag" title="FPGA &amp; Diagnostics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+        <span class="nav-label">FPGA &amp; Diagnostics</span>
+      </button>
+    </nav>
+    <div class="sb-foot">
+      <span class="sb-foot-txt muted mono" id="sb-ver">swifi v1.0.0</span>
+      <button class="icon-btn" id="btn-collapse" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <!-- Clean Top Status Bar -->
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="icon-btn menu-btn" id="btn-menu" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="page-title" id="top-title">Overview</div>
+      </div>
+      <div class="tb-pills">
+        <button class="pill" onclick="goPage('wan')" title="Active WAN Port">
+          <span class="dot ok" id="tb-wan-dot"></span>
+          <span>WAN</span>
+          <strong id="tb-wan-txt">1GbE</strong>
+        </button>
+        <button class="pill" onclick="goPage('wifi')" title="Active Wi-Fi Bands">
+          <span class="dot ok" id="tb-band-dot"></span>
+          <strong id="tb-bands">5 GHz · 2.4 GHz · MLO</strong>
+        </button>
+        <button class="pill" onclick="goPage('clients')" title="Connected Clients">
+          <strong class="num" id="tb-clients">0</strong>
+          <span>Clients</span>
+        </button>
+        <div class="pill" style="cursor:default" title="Router Uptime">
+          <span>Up</span>
+          <strong class="num" id="tb-uptime">0m</strong>
+        </div>
+        <button class="icon-btn" id="btn-auth" style="display:none" title="API Token Authentication">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-theme" title="Toggle Light / Dark theme">
+          <svg id="ico-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Non-Blocking Async RFDC Progress Banner -->
+      <div class="rfdc-banner" id="rfdc-banner">
+        <div class="spinner" id="rfdc-spin"></div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:13px" id="rfdc-msg">Applying RFDC radio tuning in background...</div>
+          <div style="font-size:11.5px;color:var(--txt2)">Router data plane and dashboard remain fully responsive.</div>
+        </div>
+        <span class="tag blue num" id="rfdc-pct">25%</span>
+      </div>
+
+      <!-- ==================== 1. OVERVIEW ==================== -->
+      <section class="page active" id="page-overview">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <h2 class="card-title">Network Topology</h2>
+              <div class="card-sub">Live uplink, dual-band Wi-Fi 8 MLO radios, and connected devices — click any node to inspect</div>
+            </div>
+            <span class="tag ok" id="ov-health-tag">All Systems Healthy</span>
+          </div>
+          <div class="topo">
+            <button class="topo-node" onclick="goPage('wan')">
+              <div class="topo-ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
+              <div>
+                <div class="topo-t" id="topo-wan-t">Internet · 1GbE</div>
+                <div class="topo-s" id="topo-wan-s">eth0 · Online</div>
+              </div>
+            </button>
+            <div class="topo-wire"></div>
+            <button class="topo-node" onclick="goPage('diag')">
+              <div class="topo-ico blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 13V7M18 13V7M12 13V5"/><circle cx="6" cy="17" r="1" fill="currentColor"/><circle cx="10" cy="17" r="1" fill="currentColor"/></svg></div>
+              <div>
+                <div class="topo-t">SWiFi</div>
+                <div class="topo-s" id="topo-rtr-s">RFSoC 4x2 · 192.168.88.1</div>
+              </div>
+            </button>
+            <div class="topo-wire"></div>
+            <button class="topo-node" onclick="goPage('wifi')">
+              <div class="topo-ico cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></svg></div>
+              <div>
+                <div class="topo-t" id="topo-wifi-t">5 GHz + 2.4 GHz MLO</div>
+                <div class="topo-s" id="topo-wifi-s">Ch 36 (80 MHz) · Ch 6 (20 MHz)</div>
+              </div>
+            </button>
+            <div class="topo-wire"></div>
+            <button class="topo-node" onclick="goPage('clients')">
+              <div class="topo-ico violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+              <div>
+                <div class="topo-t" id="topo-cli-t">0 Connected Clients</div>
+                <div class="topo-s" id="topo-cli-s">Wi-Fi 7/8 11be Ready</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid g4 mt">
+          <div class="kpi">
+            <div class="kpi-lbl">Download Throughput <span class="tag blue">DL</span></div>
+            <div class="kpi-val num" id="kpi-dl">0.00 Mbps</div>
+            <div class="kpi-sub num" id="kpi-dl-sub">5G: 0.00 · 2.4G: 0.00 Mbps</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Upload Throughput <span class="tag cyan">UL</span></div>
+            <div class="kpi-val num" id="kpi-ul">0.00 Mbps</div>
+            <div class="kpi-sub num" id="kpi-ul-sub">5G: 0.00 · 2.4G: 0.00 Mbps</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Connected Clients <span class="tag violet">MLO</span></div>
+            <div class="kpi-val num" id="kpi-sta">0</div>
+            <div class="kpi-sub" id="kpi-sta-sub">Dual-Band STR Active</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Wireless Quality <span class="tag ok">PHY</span></div>
+            <div class="kpi-val num" id="kpi-ack">100.0%</div>
+            <div class="kpi-sub num" id="kpi-ldpc-sub">LDPC Pass: 100.0% · 0 Drops</div>
+          </div>
+        </div>
+
+        <div class="grid g-hero mt">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <h3 class="card-title">Real-Time Throughput</h3>
+                <div class="card-sub">Hover over the chart for exact per-band rates (last 60 s)</div>
+              </div>
+              <div class="legend">
+                <span><i class="leg-dot" style="background:#3b82f6"></i>Download</span>
+                <span><i class="leg-dot" style="background:#10b981"></i>Upload</span>
+                <button class="leg-toggle" id="btn-tp-5g" type="button" aria-pressed="false" title="Overlay 5 GHz DL/UL curves (dashed)"><span class="leg-sw dash"></span>5 GHz</button>
+                <button class="leg-toggle" id="btn-tp-2g" type="button" aria-pressed="false" title="Overlay Link 1 DL/UL curves (dotted)"><span class="leg-sw dot"></span>Link 1</button>
+              </div>
+            </div>
+            <div class="chart-wrap" id="wrap-tp">
+              <canvas id="cv-tp"></canvas>
+              <div class="chart-tip" id="tip-tp"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <h3 class="card-title">Quick Wi-Fi Access</h3>
+                <div class="card-sub">Scan with any phone camera to join immediately</div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn sm" id="btn-ov-qr-toggle" onclick="toggleQrVisibility()">Hide QR</button>
+                <button class="btn sm" onclick="goPage('wifi')">Edit</button>
+              </div>
+            </div>
+            <div class="qr-card">
+              <div class="qr-box" id="ov-qr"></div>
+              <div class="qr-meta">
+                <div style="font-size:16px;font-weight:700;word-break:break-word" id="ov-ssid">SWiFi</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+                  <span class="tag ok" id="ov-sec-badge">WPA3-SAE</span>
+                  <span class="tag blue" id="ov-b0">5 GHz · Ch 36</span>
+                  <span class="tag cyan" id="ov-b1">2.4 GHz · Ch 6</span>
+                </div>
+                <div style="font-size:12px;color:var(--txt2);margin-bottom:10px" id="ov-mlo-txt">Dual-Band MLO · Adaptive Steering</div>
+                <button class="btn sm primary" id="btn-copy-pw" style="width:100%">Copy Wi-Fi Passphrase</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-hd">
+            <div>
+              <h3 class="card-title">Active Clients</h3>
+              <div class="card-sub">Click any client for band steering, signal metrics, or disconnect</div>
+            </div>
+            <button class="btn sm" onclick="goPage('clients')">View All Clients</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Device</th><th>IP Address</th><th>Band / MLO</th><th>Signal</th><th>PHY &amp; Rate</th><th>Traffic (DL / UL)</th></tr></thead>
+              <tbody id="ov-clients-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. WI-FI NETWORKS ==================== -->
+      <section class="page" id="page-wifi">
+        <div class="grid g-hero">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <h2 class="card-title">Primary Wireless Network</h2>
+                <div class="card-sub">Consumer Wi-Fi 8 / Wi-Fi 7 MLO configuration — RF &amp; FPGA tuning lives under Advanced</div>
+              </div>
+              <button class="btn sm" onclick="goPage('rf')">RF Tuning →</button>
+            </div>
+            <div class="grid g2">
+              <div class="fld">
+                <label for="w-ssid">Network Name (SSID)</label>
+                <input id="w-ssid" type="text" maxlength="32" data-dirty="wifi">
+              </div>
+              <div class="fld">
+                <label for="w-sec">Security Mode</label>
+                <select id="w-sec" data-dirty="wifi">
+                  <option value="wpa3">WPA3-Personal (SAE H2E · Recommended)</option>
+                  <option value="transition">WPA2 / WPA3 Transition</option>
+                  <option value="wpa2">WPA2-Personal (PSK)</option>
+                  <option value="wpa3-gcmp256">WPA3-Enterprise 192-bit (GCMP-256)</option>
+                  <option value="open">Open (No Password)</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label for="w-pw">Wi-Fi Passphrase</label>
+                <div class="pw-wrap">
+                  <input id="w-pw" type="password" placeholder="Leave unchanged or enter 8+ chars" data-dirty="wifi">
+                  <button class="pw-eye" type="button" id="btn-pw-eye" title="Show/hide password">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="fld">
+                <label for="w-mlo">Dual-Band Multi-Link Operation (MLO)</label>
+                <select id="w-mlo" data-dirty="wifi">
+                  <option value="steer">Adaptive Steering (Recommended)</option>
+                  <option value="stripe">Active Dual-Band Striping</option>
+                  <option value="link0">5 GHz Band Only</option>
+                  <option value="link1">Link 1 Only</option>
+                  <option value="dup">Wi-Fi 8 Ultra-Reliable Duplication</option>
+                </select>
+              </div>
+            </div>
+            <div class="mt">
+              <div class="switch-row">
+                <div><div class="sw-t">Broadcast Network Name (SSID)</div><div class="sw-s">Allow smartphones and laptops to discover this Wi-Fi network automatically</div></div>
+                <label class="switch"><input id="w-bcast" type="checkbox" checked data-dirty="wifi"><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <div><h3 class="card-title">Live Wi-Fi Join QR Preview</h3><div class="card-sub">Updates automatically when SSID or password changes</div></div>
+              <button class="btn sm" id="btn-w-qr-toggle" onclick="toggleQrVisibility()">Hide QR</button>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+              <div class="qr-box" id="w-qr" style="width:170px;height:170px"></div>
+              <div class="mono" style="color:var(--txt2);font-size:12px" id="w-qr-lbl">WPA3-SAE · SWiFi</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-hd">
+              <div><h3 class="card-title">5 GHz Radio (High-Throughput Primary)</h3><div class="card-sub">Wi-Fi 8 / Wi-Fi 7 EHT-MU · up to 1,441 Mbps (1-SS)</div></div>
+              <label class="switch"><input id="w-l0-en" type="checkbox" checked data-dirty="wifi"><span class="slider"></span></label>
+            </div>
+            <div class="grid g2">
+              <div class="fld">
+                <label for="w-l0-ch">Primary Channel</label>
+                <select id="w-l0-ch" data-dirty="wifi">
+                  <option value="auto">Auto (Recommended · ACS)</option>
+                  <option value="36">Ch 36 (5180 MHz · UNII-1)</option>
+                  <option value="40">Ch 40 (5200 MHz · UNII-1)</option>
+                  <option value="44">Ch 44 (5220 MHz · UNII-1)</option>
+                  <option value="48">Ch 48 (5240 MHz · UNII-1)</option>
+                  <option value="52" data-dfs="1">Ch 52 (5260 MHz · DFS Lab)</option>
+                  <option value="56" data-dfs="1">Ch 56 (5280 MHz · DFS Lab)</option>
+                  <option value="60" data-dfs="1">Ch 60 (5300 MHz · DFS Lab)</option>
+                  <option value="64" data-dfs="1">Ch 64 (5320 MHz · DFS Lab)</option>
+                  <option value="100" data-dfs="1">Ch 100 (5500 MHz · DFS Lab)</option>
+                  <option value="104" data-dfs="1">Ch 104 (5520 MHz · DFS Lab)</option>
+                  <option value="108" data-dfs="1">Ch 108 (5540 MHz · DFS Lab)</option>
+                  <option value="112" data-dfs="1">Ch 112 (5560 MHz · DFS Lab)</option>
+                  <option value="116" data-dfs="1">Ch 116 (5580 MHz · DFS Lab)</option>
+                  <option value="120" data-dfs="1">Ch 120 (5600 MHz · DFS Lab)</option>
+                  <option value="124" data-dfs="1">Ch 124 (5620 MHz · DFS Lab)</option>
+                  <option value="128" data-dfs="1">Ch 128 (5640 MHz · DFS Lab)</option>
+                  <option value="132" data-dfs="1">Ch 132 (5660 MHz · DFS Lab)</option>
+                  <option value="136" data-dfs="1">Ch 136 (5680 MHz · DFS Lab)</option>
+                  <option value="140" data-dfs="1">Ch 140 (5700 MHz · DFS Lab)</option>
+                  <option value="144" data-dfs="1">Ch 144 (5720 MHz · DFS Lab)</option>
+                  <option value="149">Ch 149 (5745 MHz · UNII-3)</option>
+                  <option value="153">Ch 153 (5765 MHz · UNII-3)</option>
+                  <option value="157">Ch 157 (5785 MHz · UNII-3)</option>
+                  <option value="161">Ch 161 (5805 MHz · UNII-3)</option>
+                  <option value="165">Ch 165 (5825 MHz · UNII-3 20M)</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label for="w-l0-bw">Channel Bandwidth</label>
+                <select id="w-l0-bw" data-dirty="wifi">
+                  <option value="20">20 MHz</option>
+                  <option value="40">40 MHz</option>
+                  <option value="80">80 MHz (Recommended)</option>
+                  <option value="160">160 MHz (Ultra-Wide)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <div><h3 class="card-title">Link 1 Radio (MLO Partner)</h3><div class="card-sub">Auto channel and DSSS are available on 2.4 GHz only.</div></div>
+              <label class="switch"><input id="w-l1-en" type="checkbox" checked data-dirty="wifi"><span class="slider"></span></label>
+            </div>
+            <div class="grid g3">
+              <div class="fld">
+                <label for="w-l1-band">Band</label>
+                <select id="w-l1-band" data-dirty="wifi">
+                  <option value="2g4">2.4 GHz</option><option value="5g">5 GHz</option><option value="6g">6 GHz</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label for="w-l1-ch">Primary Channel</label>
+                <input id="w-l1-ch" list="l1-channels" data-dirty="wifi" required>
+                <datalist id="l1-channels"><option value="auto"><option value="1"><option value="6"><option value="11"></datalist>
+              </div>
+              <div class="fld">
+                <label for="w-l1-bw">Bandwidth</label>
+                <select id="w-l1-bw" data-dirty="wifi">
+                  <option value="20">20 MHz</option><option value="40">40 MHz</option><option value="80">80 MHz</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-hd">
+            <div>
+              <h3 class="card-title">Auto Channel (ACS) &amp; Spectrum Scan</h3>
+              <div class="card-sub" id="acs-sub">Passive dual-band CCA &amp; OBSS interference scoring with IEEE 802.11 CSA live switching</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="tag ok" id="acs-state-tag">Ready</span>
+              <div style="display:flex;gap:4px" id="acs-band-tabs">
+                <button class="btn sm primary" type="button" data-band="5g">5 GHz</button>
+                <button class="btn sm" type="button" data-band="2g">2.4 GHz</button>
+              </div>
+              <button class="btn sm primary" type="button" id="btn-acs-scan">Scan &amp; Optimize Now</button>
+            </div>
+          </div>
+          <div class="switch-row" style="margin-bottom:14px">
+            <div>
+              <div class="sw-t">Include 5 GHz DFS Channels <span class="tag warn" style="margin-left:6px">Lab Only — No Radar CAC</span></div>
+              <div class="sw-s">Allow UNII-2A/2C channels (52–144) in ACS &amp; manual selection for shielded bench testing only</div>
+            </div>
+            <label class="switch"><input id="w-allow-dfs" type="checkbox" data-dirty="wifi"><span class="slider"></span></label>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Channel / Freq</th><th>Busy %</th><th>OBSS APs</th><th>Max RSSI</th><th>Score</th><th>Status</th></tr></thead>
+              <tbody id="acs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. CLIENTS ==================== -->
+      <section class="page" id="page-clients">
+        <div class="card">
+          <div class="card-hd">
+            <div><h2 class="card-title">Connected Clients</h2><div class="card-sub">Search, filter by band, or click any row to open the Client Inspector</div></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input id="cli-search" type="text" placeholder="Search hostname, IP, or MAC..." style="padding:7px 11px;border-radius:9px;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt);min-width:210px">
+              <div style="display:flex;gap:4px" id="cli-filters">
+                <button class="btn sm primary" data-flt="all">All</button>
+                <button class="btn sm" data-flt="5g">Link 0</button>
+                <button class="btn sm" data-flt="2g4">Link 1</button>
+                <button class="btn sm" data-flt="mlo">MLO</button>
+              </div>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Client</th><th>IP Address</th><th>MAC / MLD</th><th>Bands</th><th>Signal</th><th>Standard &amp; Rate</th><th>Traffic</th><th>Connected</th><th>Action</th></tr></thead>
+              <tbody id="cli-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. WAN & NETWORK ==================== -->
+      <section class="page" id="page-wan">
+        <div class="card">
+          <div class="card-hd">
+            <div><h2 class="card-title">Data / WAN Ethernet Port</h2><div class="card-sub">Select whether your router's upstream data port uses onboard 1GbE RJ45 or 100GbE QSFP28</div></div>
+            <span class="tag blue" id="wan-active-badge">Active: 1GbE (eth0)</span>
+          </div>
+          <div class="grid g2">
+            <div class="wan-tile selected" id="tile-1g" onclick="selectWanPort('1g')">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div class="topo-ico green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 18v2h10v-2M8 9h2M14 9h2M11 9h2"/></svg></div>
+                  <div>
+                    <div style="font-size:15px;font-weight:700">1GbE RJ45 Port</div>
+                    <div class="mono" style="color:var(--txt2)">eth0 · Onboard Gigabit Ethernet</div>
+                  </div>
+                </div>
+                <div class="wan-radio"></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+                <span class="tag ok" id="w1g-st">LINK UP</span>
+                <span class="tag muted mono" id="w1g-ip">—</span>
+                <span class="tag muted num" id="w1g-traf">RX 0 B · TX 0 B</span>
+              </div>
+            </div>
+
+            <div class="wan-tile" id="tile-100g" onclick="selectWanPort('100g')">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div class="topo-ico cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h4v4H6zM14 10h4v4h-4z"/></svg></div>
+                  <div>
+                    <div style="font-size:15px;font-weight:700">100GbE QSFP28 Port</div>
+                    <div class="mono" style="color:var(--txt2)">wan100g · Optical / DAC (MTU 9000)</div>
+                  </div>
+                </div>
+                <div class="wan-radio"></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+                <span class="tag muted" id="w100g-st">NO CARRIER</span>
+                <span class="tag muted mono" id="w100g-ip">—</span>
+                <span class="tag muted num" id="w100g-traf">RX 0 B · TX 0 B</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="wan-ip-panel" class="grid g3 mt" style="padding-top:14px;border-top:1px solid var(--bdr)">
+            <div class="fld">
+              <label for="n-wan-mode">WAN IPv4 Addressing</label>
+              <select id="n-wan-mode" data-dirty="net">
+                <option value="dhcp">Automatic (DHCP)</option>
+                <option value="static">Static IPv4 (Point-to-Point / Direct 100GbE)</option>
+              </select>
+            </div>
+            <div class="fld" id="wan-static-ip-wrap">
+              <label for="n-wan-ip">WAN IPv4 Address (CIDR)</label>
+              <input id="n-wan-ip" type="text" placeholder="10.100.0.2/24" data-dirty="net">
+            </div>
+            <div class="fld" id="wan-static-gw-wrap">
+              <label for="n-wan-gw">WAN Default Gateway</label>
+              <input id="n-wan-gw" type="text" placeholder="10.100.0.1" data-dirty="net">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">LAN &amp; Built-In DHCPv4 Server</h3><div class="card-sub">Self-contained RFC 2131 DHCPv4 server running natively on tap0</div></div></div>
+            <div class="grid g2">
+              <div class="fld"><label for="n-lan">LAN Gateway (CIDR)</label><input id="n-lan" type="text" data-dirty="net"></div>
+              <div class="fld"><label for="n-dhcp">DHCP Pool Range</label><input id="n-dhcp" type="text" data-dirty="net"></div>
+              <div class="fld" style="grid-column:1/-1"><label for="n-dns">Upstream DNS Servers (comma-separated)</label><input id="n-dns" type="text" data-dirty="net"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <div><h3 class="card-title">Active DHCP Leases</h3><div class="card-sub" id="dhcp-engine-sub">Built-in swifi DHCPv4</div></div>
+              <span class="tag blue num" id="dhcp-cnt">0 Leases</span>
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Hostname</th><th>IPv4</th><th>MAC Address</th><th>Source</th></tr></thead>
+                <tbody id="leases-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. SECURITY ==================== -->
+      <section class="page" id="page-security">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-hd"><div><h2 class="card-title">Wireless Security &amp; Encryption</h2><div class="card-sub">WPA3-SAE H2E, Protected Management Frames, and FPGA inline AEAD</div></div></div>
+            <div class="grid">
+              <div class="fld">
+                <label for="s-pmf">Protected Management Frames (IEEE 802.11w PMF)</label>
+                <select id="s-pmf" data-dirty="sec">
+                  <option value="required">Required (WPA3 Standard)</option>
+                  <option value="capable">Capable (WPA2/WPA3 Transition)</option>
+                  <option value="disabled">Disabled</option>
+                </select>
+              </div>
+              <div class="switch-row">
+                <div><div class="sw-t">Inline FPGA AEAD Crypto Offload</div><div class="sw-s">Offload AES-128-CCMP / AES-256-GCMP + 48-bit replay protection to PL hardware</div></div>
+                <label class="switch"><input id="s-hwc" type="checkbox" data-dirty="sec"><span class="slider"></span></label>
+              </div>
+              <div class="grid g3">
+                <div class="kpi"><div class="kpi-lbl">TX Enc</div><div class="kpi-val num" id="c-tx">0</div></div>
+                <div class="kpi"><div class="kpi-lbl">RX OK</div><div class="kpi-val num" id="c-rx">0</div></div>
+                <div class="kpi"><div class="kpi-lbl">MIC Fail</div><div class="kpi-val num" id="c-mic">0</div></div>
+                <div class="kpi"><div class="kpi-lbl">Replay</div><div class="kpi-val num" id="c-rep">0</div></div>
+                <div class="kpi"><div class="kpi-lbl">Blocked plain</div><div class="kpi-val num" id="c-blk">0</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">MAC Access Control List (ACL)</h3><div class="card-sub">Restrict or block specific wireless client MAC addresses</div></div></div>
+            <div class="grid">
+              <div class="fld">
+                <label for="s-acl-mode">Filter Policy</label>
+                <select id="s-acl-mode" data-dirty="sec">
+                  <option value="disabled">Disabled (Allow All Authenticated Clients)</option>
+                  <option value="allow">Allowlist Only</option>
+                  <option value="deny">Blocklist (Deny Listed MACs)</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label for="s-acl-list">MAC Addresses (one per line)</label>
+                <textarea id="s-acl-list" rows="6" class="mono" placeholder="aa:bb:cc:dd:ee:ff" data-dirty="sec"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. ADVANCED: RF & RADIO TUNING ==================== -->
+      <section class="page" id="page-rf">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-hd"><div><h2 class="card-title">5 GHz Link 0 — RFDC &amp; PHY Tuning</h2><div class="card-sub">DAC_A / ADC_A (Tile 2) · Changes to VOP/QMC/DSA apply asynchronously</div></div></div>
+            <div class="grid g2">
+              <div class="fld"><label for="rf-l0-vop">DAC VOP (µA, 0..40500)</label><input id="rf-l0-vop" type="number" min="0" max="40500" step="500" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l0-qmc">TX QMC Gain (Auto or 0.0..2.0)</label><input id="rf-l0-qmc" type="number" min="0" max="2" step="0.05" placeholder="Auto (1.0)" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l0-dsa">RX DSA Attenuation (dB)</label><input id="rf-l0-dsa" type="number" min="0" max="27" step="1" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l0-cca">CCA Threshold</label><input id="rf-l0-cca" type="number" min="0" max="65535" step="256" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l0-mcs">Max EHT/UHR MCS (0..13)</label><input id="rf-l0-mcs" type="number" min="0" max="13" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-sifs">PL SIFS Override (µs, 0 = Auto Calibrated)</label><input id="rf-sifs" type="number" min="0" max="31.5" step="0.5" data-dirty="rf"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">Link 1 — RFDC &amp; PHY Tuning</h3><div class="card-sub">DAC_B / ADC_C (Tile 0) · 20/40/80 MHz MLO</div></div></div>
+            <div class="grid g2">
+              <div class="fld"><label for="rf-l1-vop">DAC VOP (µA, 0..40500)</label><input id="rf-l1-vop" type="number" min="0" max="40500" step="500" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l1-qmc">TX QMC Gain (0.0..2.0)</label><input id="rf-l1-qmc" type="number" min="0" max="2" step="0.05" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l1-dsa">RX DSA Attenuation (dB)</label><input id="rf-l1-dsa" type="number" min="0" max="27" step="1" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l1-cca">CCA Threshold</label><input id="rf-l1-cca" type="number" min="0" max="65535" step="256" data-dirty="rf"></div>
+              <div class="fld"><label for="rf-l1-mcs">Max EHT/UHR MCS (0..13)</label><input id="rf-l1-mcs" type="number" min="0" max="13" data-dirty="rf"></div>
+              <div class="switch-row" style="align-self:end">
+                <div><div class="sw-t">802.11b DSSS RX</div><div class="sw-s">PL mlo_cfg[13]</div></div>
+                <label class="switch"><input id="rf-dsss" type="checkbox" data-dirty="rf"><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-hd"><div><h3 class="card-title">Wi-Fi 8 MAC / PHY &amp; Co-SR Parameters</h3><div class="card-sub">A-MPDU aggregation, hardware CSMA/CA, OBSS-PD, and real-time CSI export</div></div></div>
+          <div class="grid g4">
+            <div class="fld"><label for="rf-ampdu">Max A-MPDU Bytes (128..395264)</label><input id="rf-ampdu" type="number" min="128" max="395264" step="128" data-dirty="rf"></div>
+            <div class="fld"><label for="rf-bursts">Max In-Flight Bursts (1..8)</label><input id="rf-bursts" type="number" min="1" max="8" data-dirty="rf"></div>
+            <div class="fld"><label for="rf-color">BSS Color (1..63)</label><input id="rf-color" type="number" min="1" max="63" data-dirty="rf"></div>
+            <div class="fld"><label for="rf-cw">CSMA CW Exponent (0..7)</label><input id="rf-cw" type="number" min="0" max="7" data-dirty="rf"></div>
+          </div>
+          <div class="grid g3 mt">
+            <div class="switch-row"><div><div class="sw-t">TDD Front-End Switch</div><div class="sw-s">PMOD0 TX/RX gating</div></div><label class="switch"><input id="rf-tdd" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+            <div class="switch-row"><div><div class="sw-t">Real-Time CSI Export</div><div class="sw-s">Enable ETH_DIR_CSI=3</div></div><label class="switch"><input id="rf-csi" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+            <div class="switch-row"><div><div class="sw-t">PL CSMA/CA &amp; NAV</div><div class="sw-s">mlo_cfg[15] backoff</div></div><label class="switch"><input id="rf-csma" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+            <div class="switch-row"><div><div class="sw-t">Co-SR OBSS-PD</div><div class="sw-s">6-bit BSS color reuse</div></div><label class="switch"><input id="rf-obss" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+            <div class="switch-row"><div><div class="sw-t">EHT STA-ID Tagging</div><div class="sw-s">11-bit AID in EHT-SIG</div></div><label class="switch"><input id="rf-staid" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+            <div class="switch-row"><div><div class="sw-t">HW MLD Deduplication</div><div class="sw-s">32-entry sliding window</div></div><label class="switch"><input id="rf-dedup" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. ADVANCED: ISAC / SENSING ==================== -->
+      <section class="page" id="page-isac">
+        <div class="grid g4">
+          <div class="kpi"><div class="kpi-lbl">Presence &amp; Motion</div><div class="kpi-val" id="is-pres">Idle</div><div class="kpi-sub num" id="is-frames">0 CSI frames</div></div>
+          <div class="kpi"><div class="kpi-lbl">Dominant Range / Delay</div><div class="kpi-val num" id="is-rng">0.00 m</div><div class="kpi-sub num" id="is-del">0.0 ns · Spread 0.0 ns</div></div>
+          <div class="kpi"><div class="kpi-lbl">Micro-Doppler / Breath</div><div class="kpi-val num" id="is-dop">0.00 m/s</div><div class="kpi-sub num" id="is-br">0.0 Hz · Breath —</div></div>
+          <div class="kpi"><div class="kpi-lbl">5 GHz Blockage Risk</div><div class="kpi-val num" id="is-blk">0%</div><div class="kpi-sub" id="is-mode-sub">Mode: passive</div></div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-hd">
+            <div><h2 class="card-title">IEEE 802.11bf ISAC Control &amp; CSI Capture</h2><div class="card-sub">Live subcarrier H[k] sensing, proactive MLO steering, and .jsonl / binary .sxc dataset recording</div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="is-link" style="padding:6px 10px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt)"><option value="0">Link 0 (5 GHz)</option><option value="1">Link 1</option></select>
+              <button class="btn sm" id="btn-sse">Live SSE: OFF</button>
+              <button class="btn sm primary" id="btn-cap-start">Record .sxc</button>
+              <button class="btn sm" id="btn-cap-stop">Stop</button>
+              <a class="btn sm" id="btn-cap-dl" href="/api/v1/research/csi/capture/download" target="_blank">Download</a>
+            </div>
+          </div>
+          <div class="grid g4">
+            <div class="fld">
+              <label for="is-mode">ISAC Sensing Mode</label>
+              <select id="is-mode">
+                <option value="passive">Passive (Opportunistic RX)</option>
+                <option value="active_ndpa">Active Sounding (QoS-Null Polls)</option>
+                <option value="mlo_proactive_steer">Closed-Loop MLO Proactive Steer</option>
+              </select>
+            </div>
+            <div class="fld"><label for="is-hz">Sounding Rate (Hz)</label><input id="is-hz" type="number" min="1" max="100" value="20"></div>
+            <div class="fld"><label for="is-thr">Blockage Steer Threshold</label><input id="is-thr" type="number" min="0.1" max="0.99" step="0.05" value="0.65"></div>
+            <div style="display:flex;align-items:end"><button class="btn primary" id="btn-isac-apply" style="width:100%">Apply ISAC Settings</button></div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">CSI Amplitude |H[k]| &amp; Phase</h3><div class="card-sub mono" id="csi-meta">Waiting for CSI frames...</div></div></div>
+            <div class="chart-wrap sm"><canvas id="cv-csi"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">CIR Range-Delay Profile</h3><div class="card-sub">Hann-windowed 512-pt IFFT impulse response</div></div></div>
+            <div class="chart-wrap sm"><canvas id="cv-cir"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">Micro-Doppler Velocity Spectrum</h3><div class="card-sub">Clutter-subtracted slow-time velocity profile (m/s)</div></div></div>
+            <div class="chart-wrap sm"><canvas id="cv-dop"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">CSI Subcarrier Waterfall</h3><div class="card-sub">Rolling time × subcarrier magnitude heatmap</div></div></div>
+            <div class="chart-wrap sm"><canvas id="cv-wf"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 8. ADVANCED: FPGA & DIAGNOSTICS ==================== -->
+      <section class="page" id="page-diag">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-hd">
+              <div><h2 class="card-title">RFSoC 4x2 FPGA Telemetry &amp; Control</h2><div class="card-sub">XCZU48DR PL registers, targeted soft-reset, and diagnostic export</div></div>
+              <div style="display:flex;gap:8px">
+                <a class="btn sm" href="/api/v1/openapi.json" target="_blank">OpenAPI 3.0</a>
+                <a class="btn sm primary" href="/api/v1/diagnostics/bundle" target="_blank">Export Bundle</a>
+              </div>
+            </div>
+            <div class="grid g2" style="gap:10px" id="mmio-grid"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+              <button class="btn sm" onclick="hwReset('rx0')">Reset RX L0</button>
+              <button class="btn sm" onclick="hwReset('rx1')">Reset RX L1</button>
+              <button class="btn sm" onclick="hwReset('eth_tx')">Reset Pipeline</button>
+              <button class="btn sm" onclick="hwReset('dedup_flush')">Flush Dedup</button>
+              <button class="btn sm danger" onclick="hwReset('all')">Full PL Soft-Reset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">8-Subchannel CCA &amp; LDPC Decoder</h3><div class="card-sub">Live 20 MHz subchannel occupancy and hardened SD-FEC iterations</div></div></div>
+            <div class="cca-grid" id="cca-grid"></div>
+            <div class="chart-wrap sm mt" style="height:140px"><canvas id="cv-ldpc"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2 mt">
+          <div class="card">
+            <div class="card-hd"><div><h3 class="card-title">RX PHY Format Matrix</h3><div class="card-sub">Observed frames by Format × Bandwidth × MCS</div></div></div>
+            <div class="tbl-wrap"><table><thead><tr><th>Format · BW · MCS</th><th>Pass</th><th>Fail</th><th>Pass Rate</th></tr></thead><tbody id="phy-mat-body"></tbody></table></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <div><h3 class="card-title">System Logs</h3><div class="card-sub">Structured router &amp; hardware event ring</div></div>
+              <select id="log-lvl" style="padding:5px 9px;border-radius:8px;border:1px solid var(--bdr2);background:var(--bg2);color:var(--txt)">
+                <option value="ALL">All Levels</option><option value="INFO">INFO</option><option value="WARN">WARN</option><option value="ERROR">ERROR</option>
+              </select>
+            </div>
+            <div class="log-box" id="log-box"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Sticky Unsaved Changes Bar -->
+<div class="save-bar" id="save-bar">
+  <span style="font-weight:600;font-size:13px">You have unsaved router changes</span>
+  <button class="btn sm" id="btn-discard">Discard</button>
+  <button class="btn sm primary" id="btn-apply">Apply &amp; Save</button>
+</div>
+
+<!-- Slide-Over Client Inspector Drawer -->
+<div class="drawer-bg" id="drawer-bg" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <div>
+      <div style="font-size:15px;font-weight:700" id="dr-name">Client</div>
+      <div class="mono" style="color:var(--txt2)" id="dr-mac">—</div>
+    </div>
+    <button class="icon-btn" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="grid g2" id="dr-kpis"></div>
+    <div class="fld">
+      <label for="dr-pin">Band Pinning</label>
+      <select id="dr-pin"><option value="auto">Automatic (MLO Steering)</option><option value="0">Pin to 5 GHz (Link 0)</option><option value="1">Pin to Link 1</option></select>
+    </div>
+    <div class="fld">
+      <label for="dr-mcs">Force EHT/UHR MCS (blank = Auto ARF)</label>
+      <input id="dr-mcs" type="number" min="0" max="13" placeholder="Auto">
+    </div>
+    <div class="switch-row">
+      <div><div class="sw-t">Force Legacy Non-HT Mode</div><div class="sw-s">Diagnostic fallback to 802.11a/g</div></div>
+      <label class="switch"><input id="dr-nonht" type="checkbox"><span class="slider"></span></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn primary" style="flex:1" id="btn-dr-save">Save Overrides</button>
+      <button class="btn danger" id="btn-dr-kick">Disconnect</button>
+    </div>
+  </div>
+</aside>
+
+<!-- API Token Auth Modal -->
+<div class="modal-bg" id="auth-modal">
+  <div class="modal">
+    <h3 style="margin:0 0 6px;font-size:16px">Router Authentication Required</h3>
+    <p style="margin:0 0 14px;color:var(--txt2);font-size:13px">Enter the configured SWiFi API token to manage this router.</p>
+    <div class="fld"><label for="auth-tok">API Token</label><input id="auth-tok" type="password" placeholder="Enter token"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+      <button class="btn primary" id="btn-auth-save">Unlock Console</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const AUTH_REQUIRED = __AUTH_REQUIRED__;
+const S = {
+  page: 'overview',
+  token: sessionStorage.getItem('swifi_tok') || '',
+  status: null, config: null, qr: null, acs: null, stations: [], leases: [], history: [],
+  dirty: new Set(), wanPortDraft: null, activeSta: null, cliFilter: 'all',
+  acsBand: '5g',
+  tpShow5g: localStorage.getItem('swifi_tp_5g') === '1',
+  tpShow2g: localStorage.getItem('swifi_tp_2g') === '1',
+  sse: null, wfRows: [], hoverTpIdx: -1
+};
+
+/* ---------- Theme & Navigation ---------- */
+const savedTheme = localStorage.getItem('swifi_theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+document.getElementById('btn-theme').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', cur);
+  localStorage.setItem('swifi_theme', cur);
+  drawThroughput();
+};
+function syncSidebarCollapseUi(collapsed) {
+  const sb = document.getElementById('sidebar');
+  const btn = document.getElementById('btn-collapse');
+  sb.classList.toggle('collapsed', collapsed);
+  const lbl = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  btn.title = lbl;
+  btn.setAttribute('aria-label', lbl);
+  btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+}
+syncSidebarCollapseUi(localStorage.getItem('swifi_sb_collapsed') === '1');
+document.getElementById('btn-collapse').onclick = () => {
+  const next = !document.getElementById('sidebar').classList.contains('collapsed');
+  localStorage.setItem('swifi_sb_collapsed', next ? '1' : '0');
+  syncSidebarCollapseUi(next);
+  setTimeout(() => { if (S.page === 'overview') drawThroughput(); }, 220);
+};
+document.getElementById('btn-menu').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+const PAGE_TITLES = {
+  overview:'Overview', wifi:'Wi-Fi Networks', clients:'Clients', wan:'WAN & Network',
+  security:'Security', rf:'RF & Radio Tuning', isac:'ISAC / Sensing', diag:'FPGA & Diagnostics'
+};
+function goPage(p) {
+  S.page = p;
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === 'page-' + p));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === p));
+  document.getElementById('top-title').textContent = PAGE_TITLES[p] || p;
+  document.getElementById('sidebar').classList.remove('open');
+  if (p === 'overview') drawThroughput();
+  if (p === 'isac') pollIsac();
+  if (p === 'diag') pollDiag();
+}
+document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => goPage(b.dataset.page));
+
+/* ---------- Toast & API Helper ---------- */
+function toast(msg, kind = 'info') {
+  const d = document.createElement('div');
+  d.className = 'toast ' + kind;
+  d.textContent = msg;
+  document.getElementById('toasts').appendChild(d);
+  setTimeout(() => d.remove(), 4200);
+}
+async function api(method, path, body) {
+  const h = {'Accept':'application/json'};
+  if (S.token) h['Authorization'] = 'Bearer ' + S.token;
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  const r = await fetch(path, {method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined});
+  if (r.status === 401) {
+    document.getElementById('auth-modal').classList.add('show');
+    throw new Error('Authentication required');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok && r.status !== 202) throw new Error(j.error || ('HTTP ' + r.status));
+  return {status: r.status, data: j};
+}
+if (AUTH_REQUIRED) {
+  document.getElementById('btn-auth').style.display = 'grid';
+  if (!S.token) document.getElementById('auth-modal').classList.add('show');
+}
+document.getElementById('btn-auth').onclick = () => document.getElementById('auth-modal').classList.add('show');
+document.getElementById('btn-auth-save').onclick = () => {
+  S.token = document.getElementById('auth-tok').value.trim();
+  sessionStorage.setItem('swifi_tok', S.token);
+  document.getElementById('auth-modal').classList.remove('show');
+  refreshAll(true);
+};
+
+/* ---------- Formatting Helpers ---------- */
+function fmtBytes(b) {
+  if (!b || b < 0) return '0 B';
+  const u = ['B','KB','MB','GB','TB'];
+  let i = 0, v = b;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return (v >= 100 || i === 0 ? v.toFixed(0) : v.toFixed(1)) + ' ' + u[i];
+}
+function fmtRate(m) {
+  if (!m || m < 0.001) return '0.00 Mbps';
+  return m < 1 ? (m * 1000).toFixed(0) + ' kbps' : m.toFixed(2) + ' Mbps';
+}
+function fmtUp(s) {
+  s = Math.floor(s || 0);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+function sigHtml(dbm) {
+  if (dbm == null || dbm <= -120) return '<span class="mono" style="color:var(--muted)">—</span>';
+  const lvl = dbm >= -58 ? 4 : dbm >= -68 ? 3 : dbm >= -78 ? 2 : 1;
+  const cls = lvl >= 3 ? '' : lvl === 2 ? ' med' : ' low';
+  const hs = [4, 7, 10, 13].map((h, i) => `<span class="${i < lvl ? 'on' : ''}" style="height:${h}px"></span>`).join('');
+  return `<span class="sig-bars${cls}">${hs}</span><span class="num">${dbm} dBm</span>`;
+}
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- Pure-JS ISO 18004 QR Code SVG Generator (Versions 1..6, ECC-L, Byte Mode) ---------- */
+const QR_VER = [
+  null,
+  {sz:21,dc:19,ec:7,al:[]},
+  {sz:25,dc:34,ec:10,al:[6,18]},
+  {sz:29,dc:55,ec:15,al:[6,22]},
+  {sz:33,dc:80,ec:20,al:[6,26]},
+  {sz:37,dc:108,ec:26,al:[6,30]},
+  {sz:41,dc:136,ec:36,al:[6,34]}
+];
+const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+(() => {
+  let x = 1;
+  for (let i = 0; i < 255; i++) { GF_EXP[i] = x; GF_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+})();
+function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+function rsPoly(ec) {
+  let p = [1];
+  for (let i = 0; i < ec; i++) {
+    const nxt = new Array(p.length + 1).fill(0);
+    for (let j = 0; j < p.length; j++) { nxt[j] ^= p[j]; nxt[j + 1] ^= gfMul(p[j], GF_EXP[i]); }
+    p = nxt;
+  }
+  return p;
+}
+function rsEncode(data, ec) {
+  const gen = rsPoly(ec), msg = new Uint8Array(data.length + ec);
+  msg.set(data);
+  for (let i = 0; i < data.length; i++) {
+    const c = msg[i];
+    if (c !== 0) for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], c);
+  }
+  return msg.slice(data.length);
+}
+function makeQrSvg(text) {
+  const bytes = new TextEncoder().encode(text || 'WIFI:T:nopass;S:SWiFi;;');
+  let v = 1;
+  while (v < QR_VER.length && bytes.length + 3 > QR_VER[v].dc) v++;
+  if (v >= QR_VER.length) v = QR_VER.length - 1;
+  const spec = QR_VER[v], N = spec.sz;
+  const bits = [];
+  const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+  push(0b0100, 4); push(Math.min(bytes.length, spec.dc - 2), 8);
+  for (let i = 0; i < Math.min(bytes.length, spec.dc - 2); i++) push(bytes[i], 8);
+  for (let i = 0; i < 4 && bits.length < spec.dc * 8; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const dc = new Uint8Array(spec.dc);
+  for (let i = 0; i < bits.length / 8; i++) {
+    let b = 0; for (let k = 0; k < 8; k++) b = (b << 1) | bits[i * 8 + k]; dc[i] = b;
+  }
+  for (let i = bits.length / 8, p = 0; i < spec.dc; i++, p ^= 1) dc[i] = p ? 0x11 : 0xec;
+  const code = new Uint8Array(spec.dc + spec.ec);
+  if (v === 6) {
+    // Version 6 ECC-L has 2 RS blocks of 68 data + 18 EC each
+    const b1 = dc.slice(0, 68), b2 = dc.slice(68, 136);
+    const e1 = rsEncode(b1, 18), e2 = rsEncode(b2, 18);
+    let idx = 0;
+    for (let i = 0; i < 68; i++) { code[idx++] = b1[i]; code[idx++] = b2[i]; }
+    for (let i = 0; i < 18; i++) { code[idx++] = e1[i]; code[idx++] = e2[i]; }
+  } else {
+    code.set(dc); code.set(rsEncode(dc, spec.ec), spec.dc);
+  }
+  const m = Array.from({length: N}, () => new Int8Array(N).fill(-1));
+  const res = Array.from({length: N}, () => new Uint8Array(N));
+  const setF = (r, c, val) => { if (r >= 0 && r < N && c >= 0 && c < N) { m[r][c] = val; res[r][c] = 1; } };
+  const finder = (r0, c0) => {
+    for (let dr = -1; dr <= 7; dr++) for (let dc0 = -1; dc0 <= 7; dc0++) {
+      const inside = dr >= 0 && dr <= 6 && dc0 >= 0 && dc0 <= 6;
+      const dark = inside && (dr === 0 || dr === 6 || dc0 === 0 || dc0 === 6 || (dr >= 2 && dr <= 4 && dc0 >= 2 && dc0 <= 4));
+      setF(r0 + dr, c0 + dc0, dark ? 1 : 0);
+    }
+  };
+  finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+  if (spec.al.length === 2) {
+    const a = spec.al[1];
+    for (let dr = -2; dr <= 2; dr++) for (let dc0 = -2; dc0 <= 2; dc0++)
+      setF(a + dr, a + dc0, (Math.max(Math.abs(dr), Math.abs(dc0)) !== 1) ? 1 : 0);
+  }
+  for (let i = 8; i < N - 8; i++) { setF(6, i, i % 2 === 0 ? 1 : 0); setF(i, 6, i % 2 === 0 ? 1 : 0); }
+  setF(4 * v + 9, 8, 1);
+  // Reserve format info cells
+  for (let i = 0; i < 9; i++) { res[8][i] = 1; res[i][8] = 1; }
+  for (let i = 0; i < 8; i++) { res[8][N - 1 - i] = 1; res[N - 1 - i][8] = 1; }
+  // Place data bits with Mask 0: (r + c) % 2 === 0
+  let bi = 0, up = true;
+  for (let col = N - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (let rowStep = 0; rowStep < N; rowStep++) {
+      const r = up ? (N - 1 - rowStep) : rowStep;
+      for (let dx = 0; dx < 2; dx++) {
+        const c = col - dx;
+        if (!res[r][c]) {
+          const bit = bi < code.length * 8 ? ((code[bi >> 3] >> (7 - (bi & 7))) & 1) : 0;
+          bi++;
+          m[r][c] = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+        }
+      }
+    }
+    up = !up;
+  }
+  // Format bits for ECC-L (01) + Mask 0 (000) -> 01000 -> BCH+XOR = 0x77C4 (15 bits MSB first)
+  const fmt = 0x77C4;
+  const fbit = i => (fmt >> (14 - i)) & 1;
+  const coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  const coords2 = [[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+  for (let i = 0; i < 15; i++) { m[coords1[i][0]][coords1[i][1]] = fbit(i); m[coords2[i][0]][coords2[i][1]] = fbit(i); }
+  let path = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (m[r][c] === 1) path += `M${c + 4},${r + 4}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N + 8} ${N + 8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#0f172a"/></svg>`;
+}
+
+/* ---------- DPR-Scaled Interactive Canvas Charts ---------- */
+function prepCanvas(cv) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = cv.getBoundingClientRect();
+  const w = Math.max(240, Math.floor(rect.width)), h = Math.max(120, Math.floor(rect.height));
+  if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return {ctx, w, h};
+}
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function drawThroughput() {
+  const cv = document.getElementById('cv-tp');
+  if (!cv || !cv.offsetParent) return;
+  const {ctx, w, h} = prepCanvas(cv);
+  const samples = (S.history || []).slice(-60);
+  const pad = {l:54, r:14, t:14, b:26};
+  const cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+  const maxV = Math.max(0.5, ...samples.map(s => Math.max(s.tx_mbps || 0, s.rx_mbps || 0))) * 1.18;
+  const gridCol = cssVar('--bdr'), txtCol = cssVar('--muted');
+
+  ctx.strokeStyle = gridCol; ctx.fillStyle = txtCol; ctx.font = '11px ' + cssVar('--font');
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (ch * i / 4), v = maxV * (1 - i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    const lbl = maxV < 1 ? (v * 1000).toFixed(0) + 'k' : v.toFixed(1) + 'M';
+    ctx.textAlign = 'right'; ctx.fillText(lbl, pad.l - 7, y + 4);
+  }
+  if (samples.length < 2) {
+    ctx.textAlign = 'center'; ctx.fillText('Collecting live traffic samples...', pad.l + cw / 2, pad.t + ch / 2);
+    return;
+  }
+  const xAt = i => pad.l + (i / (samples.length - 1)) * cw;
+  const yAt = v => pad.t + ch - Math.min(1, (v || 0) / maxV) * ch;
+  const series = [
+    {key:'tx_mbps', col:'#3b82f6', fill:'rgba(59,130,246,.22)', dash:[], lw:2.2, cap:'butt', band:false},
+    {key:'rx_mbps', col:'#10b981', fill:'rgba(16,185,129,.16)', dash:[], lw:2.2, cap:'butt', band:false}
+  ];
+  if (S.tpShow5g) {
+    series.push(
+      {key:'tx_mbps_l0', col:'#3b82f6', fill:null, dash:[6, 4], lw:1.6, cap:'butt', band:true},
+      {key:'rx_mbps_l0', col:'#10b981', fill:null, dash:[6, 4], lw:1.6, cap:'butt', band:true}
+    );
+  }
+  if (S.tpShow2g) {
+    series.push(
+      {key:'tx_mbps_l1', col:'#3b82f6', fill:null, dash:[2, 3], lw:1.9, cap:'round', band:true},
+      {key:'rx_mbps_l1', col:'#10b981', fill:null, dash:[2, 3], lw:1.9, cap:'round', band:true}
+    );
+  }
+  for (const sr of series) {
+    ctx.save();
+    ctx.setLineDash(sr.dash);
+    ctx.lineCap = sr.cap;
+    ctx.beginPath();
+    samples.forEach((s, i) => { const x = xAt(i), y = yAt(s[sr.key]); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    ctx.strokeStyle = sr.col; ctx.lineWidth = sr.lw; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineCap = 'butt';
+    if (sr.fill) {
+      ctx.lineTo(xAt(samples.length - 1), pad.t + ch); ctx.lineTo(xAt(0), pad.t + ch); ctx.closePath();
+      const g = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
+      g.addColorStop(0, sr.fill); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.restore();
+  }
+  // X timestamps
+  ctx.fillStyle = txtCol; ctx.textAlign = 'center';
+  [0, Math.floor(samples.length / 2), samples.length - 1].forEach((idx, k) => {
+    const dt = Math.round(samples[samples.length - 1].ts - samples[idx].ts);
+    ctx.fillText(k === 2 ? 'Now' : `-${dt}s`, xAt(idx), h - 8);
+  });
+  // Interactive hover crosshair
+  if (S.hoverTpIdx >= 0 && S.hoverTpIdx < samples.length) {
+    const hx = xAt(S.hoverTpIdx), s = samples[S.hoverTpIdx];
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = cssVar('--bdr2'); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, pad.t + ch); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.restore();
+    [[s.tx_mbps,'#3b82f6'],[s.rx_mbps,'#10b981']].forEach(([v,c]) => {
+      ctx.beginPath(); ctx.arc(hx, yAt(v), 4, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+    });
+    const bandPts = [];
+    if (S.tpShow5g) bandPts.push([s.tx_mbps_l0,'#3b82f6'], [s.rx_mbps_l0,'#10b981']);
+    if (S.tpShow2g) bandPts.push([s.tx_mbps_l1,'#3b82f6'], [s.rx_mbps_l1,'#10b981']);
+    bandPts.forEach(([v,c]) => {
+      ctx.beginPath(); ctx.arc(hx, yAt(v), 3, 0, Math.PI * 2);
+      ctx.fillStyle = cssVar('--bg2'); ctx.fill();
+      ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.stroke();
+    });
+  }
+}
+(() => {
+  const b5 = document.getElementById('btn-tp-5g'), b2 = document.getElementById('btn-tp-2g');
+  const syncTpBtns = () => {
+    if (b5) { b5.classList.toggle('on', S.tpShow5g); b5.setAttribute('aria-pressed', S.tpShow5g ? 'true' : 'false'); }
+    if (b2) { b2.classList.toggle('on', S.tpShow2g); b2.setAttribute('aria-pressed', S.tpShow2g ? 'true' : 'false'); }
+  };
+  syncTpBtns();
+  if (b5) b5.onclick = () => { S.tpShow5g = !S.tpShow5g; localStorage.setItem('swifi_tp_5g', S.tpShow5g ? '1' : '0'); syncTpBtns(); drawThroughput(); };
+  if (b2) b2.onclick = () => { S.tpShow2g = !S.tpShow2g; localStorage.setItem('swifi_tp_2g', S.tpShow2g ? '1' : '0'); syncTpBtns(); drawThroughput(); };
+
+  const cv = document.getElementById('cv-tp'), tip = document.getElementById('tip-tp');
+  cv.onmousemove = ev => {
+    const samples = (S.history || []).slice(-60);
+    if (samples.length < 2) return;
+    const rect = cv.getBoundingClientRect(), x = ev.clientX - rect.left;
+    const frac = Math.max(0, Math.min(1, (x - 54) / Math.max(1, rect.width - 68)));
+    const idx = Math.round(frac * (samples.length - 1));
+    S.hoverTpIdx = idx;
+    const s = samples[idx];
+    tip.style.display = 'block';
+    tip.style.left = Math.min(rect.width - 210, Math.max(10, x + 12)) + 'px';
+    tip.style.top = '14px';
+    tip.innerHTML = `<div style="font-weight:700;margin-bottom:4px">Total Throughput</div>
+      <div class="num" style="color:#3b82f6">DL: ${fmtRate(s.tx_mbps)}</div>
+      <div class="num" style="color:#10b981">UL: ${fmtRate(s.rx_mbps)}</div>
+      <div style="border-top:1px solid var(--bdr);margin:5px 0 4px;padding-top:4px;font-size:11px;color:var(--txt2)">
+        <div class="num">5 GHz: <span style="color:#3b82f6">${fmtRate(s.tx_mbps_l0)}</span> / <span style="color:#10b981">${fmtRate(s.rx_mbps_l0)}</span></div>
+        <div class="num">Link 1: <span style="color:#3b82f6">${fmtRate(s.tx_mbps_l1)}</span> / <span style="color:#10b981">${fmtRate(s.rx_mbps_l1)}</span></div>
+      </div>`;
+    drawThroughput();
+  };
+  cv.onmouseleave = () => { S.hoverTpIdx = -1; tip.style.display = 'none'; drawThroughput(); };
+})();
+
+function drawLineChart(cvId, xs, ys, col, yUnit, ys2, col2) {
+  const cv = document.getElementById(cvId);
+  if (!cv || !cv.offsetParent) return;
+  const {ctx, w, h} = prepCanvas(cv);
+  const pad = {l:46, r:12, t:12, b:24}, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+  if (!ys || ys.length < 2) {
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px ' + cssVar('--font'); ctx.textAlign = 'center';
+    ctx.fillText('No data yet', w / 2, h / 2); return;
+  }
+  const minY = Math.min(...ys), maxY = Math.max(...ys, minY + 1e-3);
+  ctx.strokeStyle = cssVar('--bdr'); ctx.fillStyle = cssVar('--muted'); ctx.font = '10.5px ' + cssVar('--font');
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + ch * i / 3, v = maxY - (maxY - minY) * i / 3;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(v.toFixed(1) + yUnit, pad.l - 6, y + 3);
+  }
+  const plot = (arr, c, lo, hi, fill) => {
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = pad.l + (i / (arr.length - 1)) * cw;
+      const y = pad.t + ch - ((v - lo) / Math.max(1e-6, hi - lo)) * ch;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = c; ctx.lineWidth = 1.9; ctx.stroke();
+    if (fill) {
+      ctx.lineTo(pad.l + cw, pad.t + ch); ctx.lineTo(pad.l, pad.t + ch); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+    }
+  };
+  plot(ys, col, minY, maxY, col + '26');
+  if (ys2 && ys2.length === ys.length) plot(ys2, col2, -Math.PI, Math.PI, null);
+  if (xs && xs.length >= 2) {
+    ctx.fillStyle = cssVar('--muted'); ctx.textAlign = 'center';
+    [0, Math.floor(xs.length / 2), xs.length - 1].forEach(i => {
+      ctx.fillText(Number(xs[i]).toFixed(1), pad.l + (i / (xs.length - 1)) * cw, h - 6);
+    });
+  }
+}
+
+function drawWaterfall() {
+  const cv = document.getElementById('cv-wf');
+  if (!cv || !cv.offsetParent || !S.wfRows.length) return;
+  const {ctx, w, h} = prepCanvas(cv);
+  const rows = S.wfRows.slice(-48), R = rows.length, C = rows[0].length;
+  const cw = w / C, rh = h / R;
+  for (let r = 0; r < R; r++) {
+    const row = rows[r];
+    let lo = 1e9, hi = -1e9;
+    for (let c = 0; c < C; c++) { if (row[c] < lo) lo = row[c]; if (row[c] > hi) hi = row[c]; }
+    const span = Math.max(10, hi - lo);
+    for (let c = 0; c < C; c++) {
+      const t = Math.max(0, Math.min(1, (row[c] - lo) / span));
+      const hue = 240 - t * 210, lum = 18 + t * 44;
+      ctx.fillStyle = `hsl(${hue},85%,${lum}%)`;
+      ctx.fillRect(c * cw, r * rh, Math.ceil(cw), Math.ceil(rh));
+    }
+  }
+}
+
+function drawBarHist(cvId, histObj) {
+  const cv = document.getElementById(cvId);
+  if (!cv || !cv.offsetParent) return;
+  const {ctx, w, h} = prepCanvas(cv);
+  let l0 = null, l1 = null, flat = null;
+  if (histObj && (Array.isArray(histObj.link0) || Array.isArray(histObj.link1))) {
+    l0 = Array.isArray(histObj.link0) ? histObj.link0 : [];
+    l1 = Array.isArray(histObj.link1) ? histObj.link1 : [];
+  } else if (Array.isArray(histObj)) {
+    l0 = histObj; l1 = [];
+  } else {
+    flat = histObj || {};
+  }
+  const bins = [];
+  if (l0 !== null) {
+    const n = Math.max(l0.length, l1.length);
+    for (let i = 0; i < n; i++) {
+      const a = Number(l0[i] || 0), b = Number(l1[i] || 0);
+      if (i === 0 && a === 0 && b === 0) continue;
+      bins.push({lbl: i === 16 ? '16+' : String(i), a, b, tot: a + b});
+    }
+  } else {
+    Object.keys(flat).map(Number).filter(k => !Number.isNaN(k)).sort((a,b) => a - b)
+      .forEach(k => bins.push({lbl: String(k), a: Number(flat[k] || 0), b: 0, tot: Number(flat[k] || 0)}));
+  }
+  const maxV = Math.max(0, ...bins.map(x => x.tot));
+  if (!bins.length || maxV === 0) {
+    ctx.fillStyle = cssVar('--muted'); ctx.font = '12px ' + cssVar('--font'); ctx.textAlign = 'center';
+    ctx.fillText('No LDPC frames decoded yet', w / 2, h / 2); return;
+  }
+  const pad = {l:42, r:10, t:14, b:22}, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+  const step = cw / bins.length, bw = Math.max(6, step - 5);
+  ctx.strokeStyle = cssVar('--bdr'); ctx.fillStyle = cssVar('--muted'); ctx.font = '10px ' + cssVar('--font');
+  for (let i = 0; i <= 2; i++) {
+    const y = pad.t + ch * i / 2, v = Math.round(maxV * (1 - i / 2));
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(v), pad.l - 5, y + 3);
+  }
+  bins.forEach((bn, i) => {
+    const x = pad.l + i * step + (step - bw) / 2;
+    const h0 = (bn.a / maxV) * ch, h1 = (bn.b / maxV) * ch;
+    const isFail = bn.lbl === '16+';
+    if (h0 > 0) {
+      ctx.fillStyle = isFail ? '#ef4444' : '#3b82f6';
+      ctx.fillRect(x, pad.t + ch - h0, bw, h0);
+    }
+    if (h1 > 0) {
+      ctx.fillStyle = isFail ? '#f97316' : '#06b6d4';
+      ctx.fillRect(x, pad.t + ch - h0 - h1, bw, h1);
+    }
+    ctx.fillStyle = isFail ? '#ef4444' : cssVar('--muted'); ctx.textAlign = 'center';
+    ctx.fillText(bn.lbl, x + bw / 2, h - 6);
+  });
+}
+
+/* ---------- Render Views ---------- */
+function renderStatus() {
+  const st = S.status; if (!st) return;
+  document.getElementById('sb-host').textContent = 'Wi-Fi 8 Router';
+  document.getElementById('sb-ver').textContent = 'swifi v' + (st.version || '1.0.0');
+
+  const wu = st.wan_uplinks || {}, wp = wu.wan_port || '1g';
+  const e1 = wu.eth0 || {}, e100 = wu.wan100g || {};
+  const activeWan = wp === '100g' ? e100 : e1;
+  const wanUp = !!activeWan.link_up;
+  document.getElementById('tb-wan-dot').className = 'dot ' + (wanUp ? 'ok' : 'warn');
+  document.getElementById('tb-wan-txt').textContent = (wp === '100g' ? '100GbE' : '1GbE') + (wanUp ? ' · Online' : ' · Link Down');
+
+  const l0 = st.radios?.link0 || {}, l1 = st.radios?.link1 || {};
+  const bands = [l0.enabled ? '5 GHz' : null, l1.enabled ? l1.freq_label : null, (l0.enabled && l1.enabled) ? 'MLO' : null].filter(Boolean).join(' · ') || 'Off';
+  document.getElementById('tb-bands').textContent = bands;
+  document.getElementById('tb-clients').textContent = st.stations_count ?? 0;
+  document.getElementById('nav-sta-cnt').textContent = st.stations_count ?? 0;
+  document.getElementById('tb-uptime').textContent = fmtUp(st.uptime_s);
+
+  // Async RFDC banner
+  const rt = st.rfdc_tuning || {};
+  const ban = document.getElementById('rfdc-banner');
+  if (rt.state === 'applying') {
+    ban.classList.add('show');
+    document.getElementById('rfdc-msg').textContent = rt.message || 'Tuning RFDC...';
+    document.getElementById('rfdc-pct').textContent = (rt.progress_pct || 25) + '%';
+  } else {
+    ban.classList.remove('show');
+  }
+
+  // Topology hero
+  document.getElementById('topo-wan-t').textContent = 'Internet · ' + (wp === '100g' ? '100GbE QSFP28' : '1GbE RJ45');
+  document.getElementById('topo-wan-s').textContent = (activeWan.iface || 'eth0') + ' · ' + (activeWan.ipv4 || (wanUp ? 'Online' : 'No Carrier'));
+  const fp = st.fastpath || {};
+  const fpOff = Object.entries(fp.not_installed || {}).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(', ');
+  const fpTxt = fp.enabled ? ` · Direct path: ${fp.active_flows || 0} conn${fpOff ? ' · not carried: ' + fpOff : ''}` : '';
+  document.getElementById('topo-rtr-s').textContent = 'RFSoC 4x2 · ' + (wu.lan_ip || '192.168.88.1/24') + fpTxt;
+  document.getElementById('topo-wifi-t').textContent = bands;
+  const l0Lbl = l0.auto_channel ? `Auto (Ch ${l0.channel || 36} · ${l0.bw_mhz || 80} MHz)` : `Ch ${l0.channel || 36} · ${l0.bw_mhz || 80} MHz`;
+  const l1Lbl = l1.auto_channel ? `Auto (Ch ${l1.channel || 6})` : `Ch ${l1.channel || 6}`;
+  document.getElementById('topo-wifi-s').textContent = `${l0Lbl} · ${l1Lbl}`;
+  document.getElementById('topo-cli-t').textContent = `${st.stations_count || 0} Connected Client${st.stations_count === 1 ? '' : 's'}`;
+  document.getElementById('topo-cli-s').textContent = `MLO: ${st.mlo_mode || 'steer'} · ${(st.security_mode || 'wpa3').toUpperCase()}`;
+
+  // Overview KPIs
+  const tp = st.throughput || {}, hl = st.health || {};
+  document.getElementById('kpi-dl').textContent = fmtRate(tp.tx_mbps);
+  document.getElementById('kpi-dl-sub').textContent = `L0: ${fmtRate(tp.tx_mbps_l0)} · L1: ${fmtRate(tp.tx_mbps_l1)}`;
+  document.getElementById('kpi-ul').textContent = fmtRate(tp.rx_mbps);
+  document.getElementById('kpi-ul-sub').textContent = `L0: ${fmtRate(tp.rx_mbps_l0)} · L1: ${fmtRate(tp.rx_mbps_l1)}`;
+  document.getElementById('kpi-sta').textContent = st.stations_count || 0;
+  document.getElementById('kpi-ack').textContent = (hl.hw_ack_rate_pct ?? 100).toFixed(1) + '%';
+  document.getElementById('kpi-ldpc-sub').textContent = `LDPC Pass: ${(hl.ldpc_pass_rate_pct ?? 100).toFixed(1)}% · ${hl.tx_retry_fail || 0} Drops`;
+
+  // Quick Wi-Fi card
+  document.getElementById('ov-ssid').textContent = st.ssid || 'SWiFi';
+  document.getElementById('ov-sec-badge').textContent = (st.security_mode || 'wpa3').toUpperCase();
+  document.getElementById('ov-b0').textContent = l0.auto_channel
+    ? `5 GHz · Auto (Ch ${l0.channel || 36} · ${l0.bw_mhz || 80} MHz)`
+    : `5 GHz · Ch ${l0.channel || 36} · ${l0.bw_mhz || 80} MHz`;
+  document.getElementById('ov-b1').textContent = l1.auto_channel
+    ? `${l1.freq_label} · Auto (Ch ${l1.channel || 6})`
+    : `${l1.freq_label} · Ch ${l1.channel} · ${l1.bw_mhz} MHz`;
+  document.getElementById('ov-mlo-txt').textContent = `Dual-Band MLO · ${st.mlo_mode || 'steer'}`;
+
+  // WAN tiles
+  const selWp = S.wanPortDraft || wp;
+  document.getElementById('tile-1g').classList.toggle('selected', selWp === '1g');
+  document.getElementById('tile-100g').classList.toggle('selected', selWp === '100g');
+  document.getElementById('wan-active-badge').textContent = 'Active: ' + (wp === '100g' ? '100GbE (wan100g)' : '1GbE (eth0)');
+  document.getElementById('w1g-st').textContent = e1.link_up ? 'LINK UP' : 'LINK DOWN';
+  document.getElementById('w1g-st').className = 'tag ' + (e1.link_up ? 'ok' : 'warn');
+  document.getElementById('w1g-ip').textContent = e1.ipv4 || 'No IPv4';
+  document.getElementById('w1g-traf').textContent = `RX ${fmtBytes(e1.rx_bytes)} · TX ${fmtBytes(e1.tx_bytes)}`;
+  document.getElementById('w100g-st').textContent = e100.link_up ? '100G OPTICAL UP' : 'NO CARRIER';
+  document.getElementById('w100g-st').className = 'tag ' + (e100.link_up ? 'ok' : 'muted');
+  document.getElementById('w100g-ip').textContent = e100.ipv4 || 'No IPv4';
+  document.getElementById('w100g-traf').textContent = `RX ${fmtBytes(e100.rx_bytes)} · TX ${fmtBytes(e100.tx_bytes)}`;
+
+  // Crypto counters
+  const cs = st.hardware?.crypto_status || {};
+  document.getElementById('c-tx').textContent = cs.tx_enc_cnt ?? 0;
+  document.getElementById('c-rx').textContent = cs.rx_ok_cnt ?? 0;
+  document.getElementById('c-mic').textContent = cs.rx_mic_fail_cnt ?? 0;
+  document.getElementById('c-rep').textContent = cs.rx_replay_cnt ?? 0;
+  document.getElementById('c-blk').textContent = (cs.tx_block_cnt ?? 0) >= 15 ? cs.tx_block_cnt + '+' : (cs.tx_block_cnt ?? 0);
+}
+
+const QR_HIDDEN_HTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:26px;height:26px;opacity:.75"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div style="font-weight:600;color:var(--txt)">QR Hidden</div><div style="font-size:11px;opacity:.8">Click Show QR to reveal</div></div>`;
+let qrHidden = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('hide_qr');
+    if (q === '1' || q === 'true') return true;
+    if (q === '0' || q === 'false') return false;
+    return localStorage.getItem('swifi_hide_qr') === '1';
+  } catch { return false; }
+})();
+function syncQrButtons() {
+  const lbl = qrHidden ? 'Show QR' : 'Hide QR';
+  for (const id of ['btn-ov-qr-toggle', 'btn-w-qr-toggle']) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = lbl;
+  }
+}
+function setQrBox(id, svg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('qr-hidden', qrHidden);
+  el.innerHTML = qrHidden ? QR_HIDDEN_HTML : svg;
+}
+function toggleQrVisibility() {
+  qrHidden = !qrHidden;
+  try { localStorage.setItem('swifi_hide_qr', qrHidden ? '1' : '0'); } catch {}
+  syncQrButtons();
+  renderQr();
+  if (S.dirty.has('wifi')) updateDraftQr();
+}
+syncQrButtons();
+
+function renderQr() {
+  if (!S.qr) return;
+  syncQrButtons();
+  const svg = makeQrSvg(S.qr.qr_string);
+  setQrBox('ov-qr', svg);
+  if (!S.dirty.has('wifi')) {
+    setQrBox('w-qr', svg);
+    document.getElementById('w-qr-lbl').textContent = `${(S.qr.security || 'wpa3').toUpperCase()} · ${S.qr.ssid}`;
+  }
+}
+function updateDraftQr() {
+  const ssid = document.getElementById('w-ssid').value || 'SWiFi';
+  const sec = document.getElementById('w-sec').value;
+  const pwIn = document.getElementById('w-pw').value;
+  const pw = pwIn || (S.qr?.passphrase || '');
+  const t = sec === 'open' ? 'nopass' : (sec === 'wpa3' || sec === 'wpa3-gcmp256') ? 'SAE' : 'WPA';
+  const esc = s => String(s).replace(/([\\;,:"])/g, '\\$1');
+  const qs = t === 'nopass' ? `WIFI:T:nopass;S:${esc(ssid)};;` : `WIFI:T:${t};S:${esc(ssid)};P:${esc(pw)};;`;
+  setQrBox('w-qr', makeQrSvg(qs));
+  document.getElementById('w-qr-lbl').textContent = `${sec.toUpperCase()} · ${ssid}`;
+}
+document.getElementById('btn-copy-pw').onclick = async () => {
+  const pw = S.qr?.passphrase;
+  if (!pw) { toast('Network is open (no passphrase)', 'info'); return; }
+  try { await navigator.clipboard.writeText(pw); toast('Wi-Fi passphrase copied to clipboard', 'ok'); }
+  catch { toast('Passphrase: ' + pw, 'info'); }
+};
+document.getElementById('btn-pw-eye').onclick = () => {
+  const el = document.getElementById('w-pw');
+  el.type = el.type === 'password' ? 'text' : 'password';
+};
+
+function renderStations() {
+  const stas = S.stations || [];
+  const makeBands = s => (s.active_links || [0]).map(l => `<span class="tag ${l === 0 ? 'blue' : 'cyan'}">${l === 0 ? 'Link 0' : 'Link 1'}</span>`).join(' ');
+  const bestRssi = s => {
+    const m = s.rssi_dbm || {};
+    const vals = Object.values(m).filter(v => v != null && v > -120);
+    return vals.length ? Math.max(...vals) : null;
+  };
+  const rateLbl = s => {
+    const r = s.current_rate?.[String(s.last_link ?? 0)] || s.current_rate?.['0'];
+    if (!r) return '—';
+    return r.eht_mcs != null ? `EHT MCS ${r.eht_mcs}` : `${r.nonht_mbps} Mbps`;
+  };
+  // Overview preview
+  const ovBody = document.getElementById('ov-clients-body');
+  ovBody.innerHTML = stas.length ? stas.slice(0, 5).map(s => `<tr class="clickable" onclick="openDrawer('${escHtml(s.mac)}')">
+    <td><div style="font-weight:600">${escHtml(s.hostname || 'Wireless Client')}</div><div class="mono" style="color:var(--muted)">${escHtml(s.mac)}</div></td>
+    <td class="mono">${escHtml(s.ip || 'Pending DHCP')}</td>
+    <td>${makeBands(s)}</td>
+    <td>${sigHtml(bestRssi(s))}</td>
+    <td><span class="tag violet">${escHtml(s.phy_mode || '11be')}</span> <span class="num" style="margin-left:4px">${rateLbl(s)}</span></td>
+    <td class="num">${fmtBytes(s.tx_bytes)} / ${fmtBytes(s.rx_bytes)}</td>
+  </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">No wireless clients connected yet — scan the QR code above to join</td></tr>';
+
+  // Full clients table
+  const q = (document.getElementById('cli-search').value || '').toLowerCase();
+  const filt = stas.filter(s => {
+    if (S.cliFilter === '5g' && !(s.active_links || []).includes(0)) return false;
+    if (S.cliFilter === '2g4' && !(s.active_links || []).includes(1)) return false;
+    if (S.cliFilter === 'mlo' && (s.active_links || []).length < 2) return false;
+    if (q && !(s.hostname || '').toLowerCase().includes(q) && !s.mac.includes(q) && !(s.ip || '').includes(q)) return false;
+    return true;
+  });
+  document.getElementById('cli-body').innerHTML = filt.length ? filt.map(s => `<tr class="clickable" onclick="openDrawer('${escHtml(s.mac)}')">
+    <td><div style="font-weight:600">${escHtml(s.hostname || 'Wireless Client')}</div><div style="font-size:11px;color:var(--muted)">AID ${s.aid} · ${escHtml((s.security || 'wpa3').toUpperCase())}</div></td>
+    <td class="mono">${escHtml(s.ip || '—')}</td>
+    <td class="mono">${escHtml(s.mac)}${s.mld_mac ? '<div style="color:var(--muted);font-size:11px">MLD ' + escHtml(s.mld_mac) + '</div>' : ''}</td>
+    <td>${makeBands(s)}</td>
+    <td>${sigHtml(bestRssi(s))}</td>
+    <td><span class="tag violet">${escHtml(s.phy_mode)}</span> <span class="num">${rateLbl(s)}</span></td>
+    <td class="num">${fmtBytes(s.tx_bytes)} / ${fmtBytes(s.rx_bytes)}</td>
+    <td class="num">${fmtUp(s.connected_s)}</td>
+    <td><button class="btn sm" onclick="event.stopPropagation();openDrawer('${escHtml(s.mac)}')">Inspect</button></td>
+  </tr>`).join('') : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:22px">No matching clients</td></tr>';
+}
+document.getElementById('cli-search').oninput = renderStations;
+document.querySelectorAll('#cli-filters button').forEach(b => b.onclick = () => {
+  S.cliFilter = b.dataset.flt;
+  document.querySelectorAll('#cli-filters button').forEach(x => x.classList.toggle('primary', x === b));
+  renderStations();
+});
+
+function renderLeases() {
+  const ls = S.leases || [];
+  document.getElementById('dhcp-cnt').textContent = `${ls.length} Lease${ls.length === 1 ? '' : 's'}`;
+  document.getElementById('leases-body').innerHTML = ls.length ? ls.map(l => `<tr>
+    <td style="font-weight:600">${escHtml(l.hostname || '—')}</td>
+    <td class="mono">${escHtml(l.ip)}</td>
+    <td class="mono">${escHtml(l.mac)}</td>
+    <td><span class="tag muted">${escHtml(l.source || 'dhcp')}</span></td>
+  </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px">No active DHCP leases</td></tr>';
+}
+
+/* ---------- Auto Channel Selection (ACS) & CSA View ---------- */
+function syncDfsOptions() {
+  const allow = !!document.getElementById('w-allow-dfs')?.checked;
+  const sel = document.getElementById('w-l0-ch');
+  if (!sel) return;
+  Array.from(sel.options).forEach(opt => {
+    if (opt.dataset.dfs === '1') {
+      opt.hidden = !allow;
+      opt.disabled = !allow;
+    }
+  });
+}
+function renderAcs() {
+  const a = S.acs;
+  const tag = document.getElementById('acs-state-tag');
+  const sub = document.getElementById('acs-sub');
+  const btn = document.getElementById('btn-acs-scan');
+  const body = document.getElementById('acs-body');
+  if (!tag || !body) return;
+  if (!a) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px">Waiting for ACS telemetry...</td></tr>';
+    return;
+  }
+  const csaList = a.csa || [];
+  if (a.scanning) {
+    tag.className = 'tag blue'; tag.textContent = 'Scanning…';
+    if (btn) btn.disabled = true;
+  } else if (csaList.length) {
+    const c = csaList[0];
+    tag.className = 'tag warn'; tag.textContent = `CSA → Ch ${c.to_channel} (${c.remaining_beacons} bcn)`;
+    if (btn) btn.disabled = true;
+  } else {
+    tag.className = 'tag ok'; tag.textContent = 'Ready';
+    if (btn) btn.disabled = false;
+  }
+  const rep = a.last_report;
+  const bandRep = rep ? (S.acsBand === '2g' ? rep.link1 : rep.link0) : null;
+  if (rep) {
+    const ts = new Date(rep.timestamp * 1000).toLocaleTimeString();
+    sub.textContent = `Last scan ${ts} (${rep.trigger}, ${rep.duration_ms} ms) · BSS Color ${rep.bss_color_after}` +
+      (bandRep && bandRep.reason ? ` · ${bandRep.reason}` : '');
+  }
+  const cands = bandRep?.candidates || [];
+  const activeCh = S.acsBand === '2g' ? a.active?.link1_channel : a.active?.link0_channel;
+  body.innerHTML = cands.length ? cands.map(c => {
+    const isAct = c.selected || c.channel === activeCh;
+    const busyCol = c.cca_busy_pct > 60 ? 'var(--err)' : c.cca_busy_pct > 30 ? 'var(--warn)' : 'var(--ok)';
+    const badges = [
+      isAct ? '<span class="tag ok">Active</span>' : '',
+      c.dfs ? '<span class="tag warn">DFS</span>' : ''
+    ].filter(Boolean).join(' ') || '<span class="tag muted">Candidate</span>';
+    return `<tr>
+      <td><strong>Ch ${c.channel}</strong> <span class="mono" style="color:var(--muted)">${c.freq_mhz} MHz</span></td>
+      <td class="num" style="font-weight:600;color:${busyCol}">${Number(c.cca_busy_pct).toFixed(1)}%</td>
+      <td class="num">${c.obss_ap_count}</td>
+      <td class="num mono">${c.max_rssi_dbm != null ? c.max_rssi_dbm + ' dBm' : '—'}</td>
+      <td class="num" style="font-weight:700">${Number(c.score).toFixed(1)}</td>
+      <td>${badges}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px">No spectrum scan recorded for this band yet — click Scan &amp; Optimize Now</td></tr>';
+}
+document.querySelectorAll('#acs-band-tabs button').forEach(b => b.onclick = () => {
+  S.acsBand = b.dataset.band;
+  document.querySelectorAll('#acs-band-tabs button').forEach(x => x.classList.toggle('primary', x === b));
+  renderAcs();
+});
+document.getElementById('w-allow-dfs')?.addEventListener('change', syncDfsOptions);
+document.getElementById('btn-acs-scan').onclick = async () => {
+  try {
+    await api('POST', '/api/v1/acs/scan', {band: 'both', apply: true});
+    toast('Started passive dual-band ACS spectrum scan...', 'info');
+    setTimeout(() => refreshAll(false), 600);
+  } catch (e) { toast('ACS scan: ' + e.message, 'warn'); }
+};
+
+/* ---------- Config Hydration & Sticky Unsaved Bar ---------- */
+function syncLink1Band() {
+  const low = document.getElementById('w-l1-band').value === '2g4';
+  const bw = document.getElementById('w-l1-bw'), ch = document.getElementById('w-l1-ch');
+  if (low) bw.value = '20';
+  bw.disabled = low;
+  ch.type = low ? 'text' : 'number';
+  ch.setAttribute('list', low ? 'l1-channels' : '');
+  document.getElementById('rf-dsss').disabled = !low;
+}
+document.getElementById('w-l1-band').addEventListener('change', () => {
+  syncLink1Band();
+  document.getElementById('w-l1-ch').value = document.getElementById('w-l1-bw').disabled ? 'auto' : '';
+});
+
+function hydrateConfig(force = false) {
+  const c = S.config; if (!c) return;
+  if (S.dirty.size > 0 && !force) return;
+  const l0 = c.radios.link0, l1 = c.radios.link1, m = c.mlo, sec = c.security, net = c.network;
+  const setV = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+  const setC = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+  setV('w-ssid', l0.ssid); setV('w-sec', sec.mode); setV('w-pw', ''); setV('w-mlo', m.mlo_mode);
+  setC('w-bcast', !l0.hidden_ssid); setC('w-l0-en', l0.enabled);
+  setC('w-allow-dfs', !!l0.allow_dfs); syncDfsOptions();
+  setV('w-l0-ch', l0.auto_channel ? 'auto' : String(l0.channel)); setV('w-l0-bw', l0.bw_mhz);
+  setV('w-l1-band', l1.band || '2g4'); setV('w-l1-bw', l1.bw_mhz); syncLink1Band();
+  setC('w-l1-en', l1.enabled); setV('w-l1-ch', l1.auto_channel ? 'auto' : String(l1.channel));
+
+  setV('n-lan', net.lan_ip); setV('n-dhcp', net.dhcp_range); setV('n-dns', (net.dns_servers || []).join(', '));
+  setV('n-wan-mode', net.wan_mode || 'dhcp'); setV('n-wan-ip', net.wan_ip || ''); setV('n-wan-gw', net.wan_gateway || '');
+  S.wanPortDraft = null;
+  updateWanModeUi();
+
+  setV('s-pmf', sec.pmf); setC('s-hwc', sec.hw_crypto_offload);
+  setV('s-acl-mode', sec.mac_acl_mode); setV('s-acl-list', (sec.mac_acl_list || []).join('\n'));
+
+  setV('rf-l0-vop', l0.tx_vop_ua ?? 40500); setV('rf-l0-qmc', l0.tx_qmc_gain ?? ''); setV('rf-l0-dsa', l0.rx_dsa_db ?? 0);
+  setV('rf-l0-cca', l0.cca_threshold ?? 2048); setV('rf-l0-mcs', l0.max_eht_mcs); setV('rf-sifs', l0.sifs_us ?? 0.0);
+  setV('rf-l1-vop', l1.tx_vop_ua ?? 16000); setV('rf-l1-qmc', l1.tx_qmc_gain ?? 1.0); setV('rf-l1-dsa', l1.rx_dsa_db ?? 0);
+  setV('rf-l1-cca', l1.cca_threshold ?? 4096); setV('rf-l1-mcs', l1.max_eht_mcs); setC('rf-dsss', l1.dsss_1m_rx_enabled !== false);
+  setV('rf-ampdu', m.max_ampdu_bytes); setV('rf-bursts', m.max_inflight_bursts); setV('rf-color', m.bss_color); setV('rf-cw', m.csma_cw_exp);
+  setC('rf-tdd', l0.tdd_switch !== false); setC('rf-csi', m.csi_en); setC('rf-csma', m.csma_en);
+  setC('rf-obss', m.obss_pd_en); setC('rf-staid', m.eht_sta_id_en); setC('rf-dedup', m.hw_dedup);
+}
+
+function markDirty(sec) {
+  S.dirty.add(sec);
+  document.getElementById('save-bar').classList.add('show');
+  if (sec === 'wifi') updateDraftQr();
+}
+function clearDirty() {
+  S.dirty.clear(); S.wanPortDraft = null;
+  document.getElementById('save-bar').classList.remove('show');
+}
+document.querySelectorAll('[data-dirty]').forEach(el => {
+  el.addEventListener('input', () => markDirty(el.dataset.dirty));
+  el.addEventListener('change', () => markDirty(el.dataset.dirty));
+});
+function updateWanModeUi() {
+  const modeEl = document.getElementById('n-wan-mode');
+  const isStatic = modeEl && modeEl.value === 'static';
+  const ipWrap = document.getElementById('wan-static-ip-wrap');
+  const gwWrap = document.getElementById('wan-static-gw-wrap');
+  if (ipWrap) ipWrap.style.opacity = isStatic ? '1' : '.55';
+  if (gwWrap) gwWrap.style.opacity = isStatic ? '1' : '.55';
+  const ipIn = document.getElementById('n-wan-ip');
+  const gwIn = document.getElementById('n-wan-gw');
+  if (ipIn) ipIn.disabled = !isStatic;
+  if (gwIn) gwIn.disabled = !isStatic;
+}
+document.getElementById('n-wan-mode').addEventListener('change', updateWanModeUi);
+function selectWanPort(p) {
+  S.wanPortDraft = p;
+  markDirty('net');
+  renderStatus();
+  updateWanModeUi();
+}
+document.getElementById('btn-discard').onclick = () => { clearDirty(); hydrateConfig(true); renderStatus(); renderQr(); };
+document.getElementById('btn-apply').onclick = async () => {
+  const patch = {};
+  if (S.dirty.has('wifi')) {
+    const ch0Val = document.getElementById('w-l0-ch').value;
+    const ch1Val = document.getElementById('w-l1-ch').value;
+    patch.radios = {
+      link0: {
+        ssid: document.getElementById('w-ssid').value.trim(),
+        hidden_ssid: !document.getElementById('w-bcast').checked,
+        enabled: document.getElementById('w-l0-en').checked,
+        auto_channel: ch0Val === 'auto',
+        allow_dfs: document.getElementById('w-allow-dfs').checked,
+        channel: ch0Val === 'auto' ? 'auto' : Number(ch0Val),
+        bw_mhz: Number(document.getElementById('w-l0-bw').value)
+      },
+      link1: {
+        enabled: document.getElementById('w-l1-en').checked,
+        band: document.getElementById('w-l1-band').value,
+        bw_mhz: Number(document.getElementById('w-l1-bw').value),
+        auto_channel: ch1Val === 'auto',
+        channel: ch1Val === 'auto' ? 'auto' : Number(ch1Val)
+      }
+    };
+    patch.mlo = { mlo_mode: document.getElementById('w-mlo').value };
+    patch.security = { mode: document.getElementById('w-sec').value };
+    const pw = document.getElementById('w-pw').value;
+    if (pw) patch.security.passphrase = pw;
+  }
+  if (S.dirty.has('net')) {
+    patch.network = {
+      lan_ip: document.getElementById('n-lan').value.trim(),
+      dhcp_range: document.getElementById('n-dhcp').value.trim(),
+      dns_servers: document.getElementById('n-dns').value.split(',').map(s => s.trim()).filter(Boolean),
+      wan_mode: document.getElementById('n-wan-mode').value,
+      wan_ip: document.getElementById('n-wan-ip').value.trim(),
+      wan_gateway: document.getElementById('n-wan-gw').value.trim()
+    };
+    if (S.wanPortDraft) patch.network.wan_port = S.wanPortDraft;
+  }
+  if (S.dirty.has('sec')) {
+    patch.security = Object.assign(patch.security || {}, {
+      pmf: document.getElementById('s-pmf').value,
+      hw_crypto_offload: document.getElementById('s-hwc').checked,
+      mac_acl_mode: document.getElementById('s-acl-mode').value,
+      mac_acl_list: document.getElementById('s-acl-list').value.split(/\s+/).map(s => s.trim()).filter(Boolean)
+    });
+  }
+  if (S.dirty.has('rf')) {
+    patch.radios = patch.radios || {link0:{}, link1:{}};
+    Object.assign(patch.radios.link0, {
+      tx_vop_ua: Number(document.getElementById('rf-l0-vop').value),
+      tx_qmc_gain: document.getElementById('rf-l0-qmc').value === '' ? null : Number(document.getElementById('rf-l0-qmc').value),
+      rx_dsa_db: Number(document.getElementById('rf-l0-dsa').value),
+      cca_threshold: Number(document.getElementById('rf-l0-cca').value),
+      max_eht_mcs: Number(document.getElementById('rf-l0-mcs').value),
+      sifs_us: Number(document.getElementById('rf-sifs').value),
+      tdd_switch: document.getElementById('rf-tdd').checked
+    });
+    Object.assign(patch.radios.link1, {
+      tx_vop_ua: Number(document.getElementById('rf-l1-vop').value),
+      tx_qmc_gain: Number(document.getElementById('rf-l1-qmc').value),
+      rx_dsa_db: Number(document.getElementById('rf-l1-dsa').value),
+      cca_threshold: Number(document.getElementById('rf-l1-cca').value),
+      max_eht_mcs: Number(document.getElementById('rf-l1-mcs').value),
+      dsss_1m_rx_enabled: document.getElementById('rf-dsss').checked
+    });
+    patch.mlo = Object.assign(patch.mlo || {}, {
+      max_ampdu_bytes: Number(document.getElementById('rf-ampdu').value),
+      max_inflight_bursts: Number(document.getElementById('rf-bursts').value),
+      bss_color: Number(document.getElementById('rf-color').value),
+      csma_cw_exp: Number(document.getElementById('rf-cw').value),
+      csi_en: document.getElementById('rf-csi').checked,
+      csma_en: document.getElementById('rf-csma').checked,
+      obss_pd_en: document.getElementById('rf-obss').checked,
+      eht_sta_id_en: document.getElementById('rf-staid').checked,
+      hw_dedup: document.getElementById('rf-dedup').checked
+    });
+  }
+  try {
+    const res = await api('PATCH', '/api/v1/config', patch);
+    await api('POST', '/api/v1/config/save', {}).catch(() => {});
+    clearDirty();
+    if (res.status === 202) {
+      toast('Settings saved — applying RFDC radio tuning asynchronously...', 'info');
+    } else {
+      toast('Configuration applied and saved', 'ok');
+    }
+    await refreshAll(true);
+  } catch (e) { toast('Save failed: ' + e.message, 'err'); }
+};
+
+/* ---------- Client Inspector Drawer ---------- */
+function openDrawer(mac) {
+  const s = (S.stations || []).find(x => x.mac === mac);
+  if (!s) return;
+  S.activeSta = s;
+  document.getElementById('dr-name').textContent = s.hostname || 'Wireless Client';
+  document.getElementById('dr-mac').textContent = s.mac + (s.ip ? ' · ' + s.ip : '');
+  document.getElementById('dr-kpis').innerHTML = `
+    <div class="kpi"><div class="kpi-lbl">PHY Mode</div><div style="font-weight:700">${escHtml(s.phy_mode)}</div></div>
+    <div class="kpi"><div class="kpi-lbl">BlockAck TX</div><div class="num" style="font-weight:700">${s.ba_tx?.active ? 'Win ' + s.ba_tx.win_size : 'Off'}</div></div>
+    <div class="kpi"><div class="kpi-lbl">TX Traffic</div><div class="num" style="font-weight:700">${fmtBytes(s.tx_bytes)}</div></div>
+    <div class="kpi"><div class="kpi-lbl">RX Traffic</div><div class="num" style="font-weight:700">${fmtBytes(s.rx_bytes)}</div></div>`;
+  const ov = s.overrides || {};
+  document.getElementById('dr-pin').value = ov.pin_link == null ? 'auto' : String(ov.pin_link);
+  document.getElementById('dr-mcs').value = ov.force_mcs == null ? '' : String(ov.force_mcs);
+  document.getElementById('dr-nonht').checked = !!ov.force_nonht;
+  document.getElementById('drawer-bg').classList.add('show');
+  document.getElementById('drawer').classList.add('show');
+}
+function closeDrawer() {
+  document.getElementById('drawer-bg').classList.remove('show');
+  document.getElementById('drawer').classList.remove('show');
+}
+document.getElementById('btn-dr-save').onclick = async () => {
+  if (!S.activeSta) return;
+  const pinRaw = document.getElementById('dr-pin').value;
+  const mcsRaw = document.getElementById('dr-mcs').value.trim();
+  const body = {
+    pin_link: pinRaw === 'auto' ? 'auto' : Number(pinRaw),
+    force_mcs: mcsRaw === '' ? null : Number(mcsRaw),
+    force_nonht: document.getElementById('dr-nonht').checked
+  };
+  try {
+    await api('PATCH', '/api/v1/stations/' + encodeURIComponent(S.activeSta.mac), body);
+    toast('Client overrides updated', 'ok'); closeDrawer(); refreshAll();
+  } catch (e) { toast(e.message, 'err'); }
+};
+document.getElementById('btn-dr-kick').onclick = async () => {
+  if (!S.activeSta) return;
+  try {
+    await api('POST', '/api/v1/stations/' + encodeURIComponent(S.activeSta.mac) + '/kick', {reason: 3});
+    toast('Client disconnected', 'warn'); closeDrawer(); refreshAll();
+  } catch (e) { toast(e.message, 'err'); }
+};
+
+/* ---------- ISAC / Sensing Lab ---------- */
+function renderCsiFrame(csi) {
+  if (!csi || !csi.mag_db) return;
+  document.getElementById('csi-meta').textContent = `Link ${csi.link_id} · ${csi.fmt_name} ${csi.bw_mhz} MHz · ${csi.n_tones} tones · CFO ${(csi.cfo_hz||0).toFixed(0)} Hz · Seq ${csi.seq}`;
+  const xs = csi.mag_db.map((_, i) => i - Math.floor(csi.mag_db.length / 2));
+  drawLineChart('cv-csi', xs, csi.mag_db, '#3b82f6', 'dB', csi.phase_rad, '#f59e0b');
+  const ds = [];
+  const step = Math.max(1, Math.floor(csi.mag_db.length / 64));
+  for (let i = 0; i < csi.mag_db.length; i += step) ds.push(csi.mag_db[i]);
+  S.wfRows.push(ds);
+  if (S.wfRows.length > 48) S.wfRows.shift();
+  drawWaterfall();
+}
+async function pollIsac() {
+  const lid = Number(document.getElementById('is-link').value);
+  try {
+    const reqs = [
+      api('GET', '/api/v1/isac/state'),
+      api('GET', '/api/v1/isac/cir?link=' + lid),
+      api('GET', '/api/v1/isac/doppler?link=' + lid),
+      api('GET', '/api/v1/research/csi/latest?link=' + lid)
+    ];
+    if (S.wfRows.length < 4) {
+      reqs.push(api('GET', '/api/v1/research/csi/history?link=' + lid + '&limit=48&include_iq=true'));
+    }
+    const [stR, cirR, dopR, csiR, histR] = await Promise.all(reqs);
+    const is = stR.data, lk = is.links?.['link' + lid] || is;
+    document.getElementById('is-pres').textContent = lk.presence ? 'Target Detected' : 'Clear / Static';
+    document.getElementById('is-frames').textContent = `${is.frames_processed || 0} CSI frames`;
+    document.getElementById('is-rng').textContent = (lk.range_m || 0).toFixed(2) + ' m';
+    document.getElementById('is-del').textContent = `${(lk.dominant_delay_ns || 0).toFixed(1)} ns · Spread ${(lk.delay_spread_ns || 0).toFixed(1)} ns`;
+    document.getElementById('is-dop').textContent = (lk.velocity_mps || 0).toFixed(2) + ' m/s';
+    document.getElementById('is-br').textContent = `${(lk.doppler_hz || 0).toFixed(2)} Hz · Breath ${lk.breathing_bpm ? lk.breathing_bpm.toFixed(1) + ' BPM' : '—'}`;
+    document.getElementById('is-blk').textContent = Math.round((lk.blockage_risk || 0) * 100) + '%';
+    document.getElementById('is-mode-sub').textContent = 'Mode: ' + (is.mode || 'passive');
+    if (!S.isacHydrated) {
+      if (is.mode) document.getElementById('is-mode').value = is.mode;
+      if (is.sounding_hz != null) document.getElementById('is-hz').value = is.sounding_hz;
+      if (is.blockage_threshold != null) document.getElementById('is-thr').value = is.blockage_threshold;
+      S.isacHydrated = true;
+    }
+    const cir = cirR.data?.cir || cirR.data;
+    const dop = dopR.data?.doppler || dopR.data;
+    if (cir?.ranges_m?.length) drawLineChart('cv-cir', cir.ranges_m, cir.power_db, '#06b6d4', 'dB');
+    if (dop?.velocities_mps?.length) drawLineChart('cv-dop', dop.velocities_mps, dop.power_db, '#8b5cf6', 'dB');
+    if (histR?.data?.frames?.length) {
+      S.wfRows = [];
+      for (const f of histR.data.frames) {
+        if (!f?.mag_db?.length) continue;
+        const ds = [], step = Math.max(1, Math.floor(f.mag_db.length / 64));
+        for (let i = 0; i < f.mag_db.length; i += step) ds.push(f.mag_db[i]);
+        S.wfRows.push(ds);
+      }
+      if (S.wfRows.length > 48) S.wfRows = S.wfRows.slice(-48);
+    }
+    if (csiR.data?.csi) renderCsiFrame(csiR.data.csi);
+  } catch {}
+}
+document.getElementById('is-link').onchange = () => { S.wfRows = []; pollIsac(); };
+document.getElementById('btn-isac-apply').onclick = async () => {
+  try {
+    await api('PATCH', '/api/v1/isac/config', {
+      mode: document.getElementById('is-mode').value,
+      sounding_hz: Number(document.getElementById('is-hz').value),
+      blockage_threshold: Number(document.getElementById('is-thr').value)
+    });
+    toast('ISAC sensing configuration updated', 'ok'); pollIsac();
+  } catch (e) { toast(e.message, 'err'); }
+};
+document.getElementById('btn-sse').onclick = () => {
+  if (S.sse) { S.sse.close(); S.sse = null; document.getElementById('btn-sse').textContent = 'Live SSE: OFF'; return; }
+  const lid = document.getElementById('is-link').value;
+  const q = `?link=${lid}` + (S.token ? `&token=${encodeURIComponent(S.token)}` : '');
+  S.sse = new EventSource('/api/v1/research/csi/stream' + q);
+  document.getElementById('btn-sse').textContent = 'Live SSE: ON';
+  S.sse.addEventListener('csi', ev => { try { renderCsiFrame(JSON.parse(ev.data)); } catch {} });
+};
+document.getElementById('btn-cap-start').onclick = async () => {
+  try { await api('POST', '/api/v1/research/csi/capture/start', {format:'sxc', link_id: Number(document.getElementById('is-link').value)}); toast('Started binary .sxc CSI capture', 'ok'); }
+  catch (e) { toast(e.message, 'err'); }
+};
+document.getElementById('btn-cap-stop').onclick = async () => {
+  try { const r = await api('POST', '/api/v1/research/csi/capture/stop', {}); toast(`Captured ${r.data.frames || 0} CSI frames`, 'ok'); }
+  catch (e) { toast(e.message, 'err'); }
+};
+
+/* ---------- FPGA & Diagnostics ---------- */
+async function pollDiag() {
+  try {
+    const [mmR, phyR, logR] = await Promise.all([
+      api('GET', '/api/v1/hardware/mmio'),
+      api('GET', '/api/v1/research/phy_stats'),
+      api('GET', '/api/v1/logs?limit=120&level=' + document.getElementById('log-lvl').value)
+    ]);
+    const mm = mmR.data;
+    const fp = S.status?.fastpath || {};
+    const abiRev = mm.phy_status_decoded?.phy_abi_rev ?? 0;
+    const rows = [
+      ['PHY CTRL', mm.phy_ctrl || '—'], ['PHY STATUS', mm.phy_status || '—'],
+      ['MLO CFG', mm.mlo_cfg || '—'], ['MLO STATUS', mm.mlo_status || '—'],
+      ['AP CFG LO', mm.ap_cfg_lo || '—'], ['AP CFG HI', mm.ap_cfg_hi || '—'],
+      ['SIFS / Clock', `${mm.sifs_us ? mm.sifs_us + ' µs' : 'Auto (PL Calibrated)'} · ${mm.clock_source}`],
+      ['100G / PL ABI', `${mm.eth_csr?.link_up ? 'UP' : 'DOWN'} · ABI rev ${abiRev}`],
+      ['PL Data Plane', fp.enabled ? `${fp.active_flows || 0} active · ${fp.flows_installed_total || 0} total` : 'Disabled'],
+      ['PL Offload', `DL ${fmtBytes(fp.dl_offload_bytes)} · UL ${fmtBytes(fp.ul_offload_bytes)}`]
+    ];
+    document.getElementById('mmio-grid').innerHTML = rows.map(([k,v]) =>
+      `<div style="padding:9px 11px;border-radius:9px;background:var(--surf2);border:1px solid var(--bdr)"><div style="font-size:10.5px;color:var(--muted);font-weight:700">${k}</div><div class="mono" style="margin-top:2px">${escHtml(v)}</div></div>`
+    ).join('');
+
+    const cca = (phyR.data.subch_cca && phyR.data.subch_cca.link0 && phyR.data.subch_cca.link0.busy_pct) || [];
+    document.getElementById('cca-grid').innerHTML = cca.map((pct, i) => {
+      if (pct === null) return `<div class="cca-cell"><div style="font-size:10.5px;color:var(--muted)">Sub ${i}</div><div style="color:var(--muted);margin-top:3px">not reported</div></div>`;
+      const col = pct > 60 ? 'var(--err)' : pct > 25 ? 'var(--warn)' : 'var(--ok)';
+      return `<div class="cca-cell"><div style="font-size:10.5px;color:var(--muted)">Sub ${i}</div><div class="num" style="font-weight:700;color:${col};margin-top:3px">${Number(pct).toFixed(0)}%</div></div>`;
+    }).join('');
+    drawBarHist('cv-ldpc', phyR.data.ldpc_iter_hist);
+
+    const mat = (phyR.data.rx_matrix || phyR.data.rx_phy_matrix || []).slice()
+      .sort((a, b) => ((b.pass || 0) + (b.fail || 0)) - ((a.pass || 0) + (a.fail || 0)))
+      .slice(0, 16);
+    document.getElementById('phy-mat-body').innerHTML = mat.length ? mat.map(r => {
+      const lbl = r.key || `L${r.link_id ?? 0} · ${r.fmt_name} · ${r.bw_mhz}M · ${r.rate_label}`;
+      const tot = (r.pass || 0) + (r.fail || 0);
+      return `<tr>
+      <td class="mono">${escHtml(lbl)}</td><td class="num">${r.pass}</td><td class="num">${r.fail}</td>
+      <td class="num">${tot ? (100 * r.pass / tot).toFixed(1) + '%' : '—'}</td>
+    </tr>`;
+    }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">No PHY frames recorded yet</td></tr>';
+
+    const logs = logR.data.logs || [];
+    document.getElementById('log-box').innerHTML = logs.map(l => {
+      const c = l.level === 'ERROR' ? 'var(--err)' : l.level === 'WARN' ? 'var(--warn)' : 'var(--acc2)';
+      return `<div><span style="color:var(--muted)">[${new Date(l.ts * 1000).toLocaleTimeString()}]</span> <span style="color:${c};font-weight:700">${escHtml(l.level)}</span> <span style="color:var(--muted)">(${escHtml(l.category)})</span> ${escHtml(l.message)}</div>`;
+    }).join('');
+  } catch {}
+}
+document.getElementById('log-lvl').onchange = pollDiag;
+async function hwReset(target) {
+  try { await api('POST', '/api/v1/hardware/reset', {target}); toast('PL soft-reset executed: ' + target, 'ok'); pollDiag(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------- Polling Loop ---------- */
+async function refreshAll(forceCfg = false) {
+  try {
+    const [stR, staR, hisR, lsR, cfgR, qrR, acsR] = await Promise.all([
+      api('GET', '/api/v1/status'),
+      api('GET', '/api/v1/stations'),
+      api('GET', '/api/v1/metrics/history?window=60'),
+      api('GET', '/api/v1/network/leases'),
+      api('GET', '/api/v1/config'),
+      api('GET', '/api/v1/wifi/qr'),
+      api('GET', '/api/v1/acs')
+    ]);
+    S.status = stR.data; S.stations = staR.data.stations || [];
+    S.history = hisR.data.samples || []; S.leases = lsR.data.leases || [];
+    S.config = cfgR.data; S.qr = qrR.data; S.acs = acsR.data;
+    renderStatus(); renderStations(); renderLeases(); renderAcs(); hydrateConfig(forceCfg); renderQr();
+    if (S.page === 'overview') drawThroughput();
+    if (S.page === 'isac') pollIsac();
+    if (S.page === 'diag') pollDiag();
+  } catch {}
+}
+window.addEventListener('resize', () => { if (S.page === 'overview') drawThroughput(); });
+refreshAll(true);
+setInterval(() => refreshAll(false), 2000);
+</script>
+</body>
+</html>

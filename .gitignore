@@ -1,6 +1,25 @@
-*.log
-*.jou
-*.tmp
-.DS_Store
+# Build & tool outputs
 build/
 target/
+*.bit
+*.hwh
+*.xsa
+*.dcp
+*.jou
+*.log
+*.str
+*.wdb
+*.pb
+*.vcd
+
+# Python & OS caches
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+*~
+*.swp
+
+# Local secrets / deployment overrides
+router_config.json
+*.psk

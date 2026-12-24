@@ -1,0 +1,27 @@
+[Unit]
+Description=SWiFi — Standalone RFSoC 4x2 Wi-Fi 8 Router & ISAC Platform
+After=network-online.target clear_pl_statefile.service bootpy.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/swifi
+Environment=BOARD=RFSoC4x2
+Environment=XILINX_XRT=/opt/xilinx/xrt
+Environment=PYNQ_PYTHON=python3
+Environment=PATH=/opt/xilinx/xrt/bin:/usr/local/share/pynq-venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=SWIFI_API_TOKEN=
+ExecStartPre=/usr/local/bin/swifi preflight --bitstream /opt/swifi/swifi_rfsoc4x2.bit --hwh /opt/swifi/swifi_rfsoc4x2.hwh
+ExecStart=/usr/local/bin/swifi router \
+    --config /etc/swifi/router_config.json \
+    --bitstream /opt/swifi/swifi_rfsoc4x2.bit \
+    --tap tap0 \
+    --bind 0.0.0.0 \
+    --port 8080
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
