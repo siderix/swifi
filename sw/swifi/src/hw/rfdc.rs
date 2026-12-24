@@ -294,6 +294,95 @@ print('RFDC_TUNE_OK')
     pub fn open_sweep_session(&self) -> Result<RfdcSweepSession, String> {
         RfdcSweepSession::open(self)
     }
+
+    /// Live-switch or query RFSoC 4x2 `LMK04828` reference clock input (`internal` = onboard
+    /// `CLKin1`, `external` = `J14 CLK_IN` 10 MHz GPSDO / ClockMatrix `CLKin0`, `auto` = `CLKin0`
+    /// with fallback to `CLKin1`) and read back `PLL1`/`PLL2` lock detect (`0x182`/`0x183`).
+    pub fn sync_lmk_clock(&self, clock_source: Option<&str>) -> Result<(Option<bool>, Option<bool>, Option<String>, Option<String>), String> {
+        let reg_0147: Option<u32> = match clock_source {
+            Some("external") => Some(0x0Au32),
+            Some("auto") => Some(0x4Au32),
+            Some("internal") => Some(0x1Au32),
+            Some(other) => return Err(format!("invalid clock_source '{other}' (expected internal, external, or auto)")),
+            None => None,
+        };
+        let write_val = reg_0147.map(|v| v.to_string()).unwrap_or_else(|| "None".into());
+        let script = format!(
+            r#"
+import fcntl, json, struct, time, xrfclk
+b = getattr(xrfclk, 'xrfclk', xrfclk)
+if not getattr(b, 'lmk_devices', None): b._find_devices()
+devs = list(getattr(b, 'lmk_devices', []) or [])
+if not devs:
+    print(json.dumps({{"pll1": None, "pll2": None, "reg0147": None, "note": "no LMK04828 spidev found"}}))
+    raise SystemExit(0)
+d = devs[0]
+nb = int(d.get('num_bytes', 3))
+spidev = d['spi_device']
+def wr(addr, val):
+    raw = struct.pack('>I', ((addr & 0x1FFF) << 8) | (val & 0xFF))
+    with open(spidev, 'rb+', buffering=0) as f:
+        f.write(raw[4 - nb:])
+def rd(addr):
+    # Enable SPI readback on STATUS_LD2 (0x16E = 0x3B) then issue 24-bit read via spidev ioctl
+    try:
+        import ctypes
+        class SpiXfer(ctypes.Structure):
+            _fields_ = [
+                ('tx_buf', ctypes.c_uint64), ('rx_buf', ctypes.c_uint64),
+                ('len', ctypes.c_uint32), ('speed_hz', ctypes.c_uint32),
+                ('delay_usecs', ctypes.c_uint16), ('bits_per_word', ctypes.c_uint8),
+                ('cs_change', ctypes.c_uint8), ('tx_nbits', ctypes.c_uint8),
+                ('rx_nbits', ctypes.c_uint8), ('word_delay_usecs', ctypes.c_uint8),
+                ('pad', ctypes.c_uint8),
+            ]
+        wr(0x16E, 0x3B)
+        tx = (ctypes.c_ubyte * 3)((0x80 | ((addr >> 8) & 0x1F)), addr & 0xFF, 0x00)
+        rx = (ctypes.c_ubyte * 3)(0, 0, 0)
+        xf = SpiXfer(tx_buf=ctypes.addressof(tx), rx_buf=ctypes.addressof(rx), len=3, speed_hz=500000, bits_per_word=8)
+        with open(spidev, 'rb+', buffering=0) as f:
+            fcntl.ioctl(f, 0x40206B00, xf)
+        return int(rx[2])
+    except Exception:
+        return None
+wval = {write_val}
+if wval is not None:
+    # Ensure CLKin0 (J14 10 MHz) and CLKin1 (onboard) inputs are enabled (0x146 = 0x19) before switching mux
+    wr(0x146, 0x19)
+    wr(0x147, wval)
+    time.sleep(0.15)
+r147 = rd(0x147)
+r182 = rd(0x182)
+r183 = rd(0x183)
+# Reject unpowered/floating 0xFF readback when MISO is not wired
+valid_rb = (r182 is not None and r183 is not None and not (r182 == 0xFF and r183 == 0xFF))
+pll1 = bool((r182 >> 1) & 1) if valid_rb else None
+pll2 = True if (valid_rb and ((r183 >> 1) & 1)) else None
+r147_s = f"0x{{r147:02X}}" if (valid_rb and r147 is not None) else (f"0x{{wval:02X}}" if wval is not None else None)
+note = f"spidev={{spidev}} 0x182={{r182:#04x}} 0x183={{r183:#04x}}" if valid_rb else f"spidev={{spidev}} (SPI write OK; MISO readback unavailable)"
+print(json.dumps({{"pll1": pll1, "pll2": pll2, "reg0147": r147_s, "note": note}}))
+"#,
+            write_val = write_val,
+        );
+        let mut cmd = Command::new(&self.python_bin);
+        apply_pynq_env(&mut cmd);
+        let out = cmd.args(["-c", &script]).output().map_err(|e| format!("spawn LMK sync helper: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "LMK04828 clock sync failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let line = stdout.lines().rev().find(|l| l.trim().starts_with('{')).unwrap_or("{}");
+        let v: serde_json::Value = serde_json::from_str(line).map_err(|e| format!("parse LMK JSON: {e}"))?;
+        Ok((
+            v.get("pll1").and_then(|x| x.as_bool()),
+            v.get("pll2").and_then(|x| x.as_bool()),
+            v.get("reg0147").and_then(|x| x.as_str()).map(|s| s.to_string()),
+            v.get("note").and_then(|x| x.as_str()).map(|s| s.to_string()),
+        ))
+    }
 }
 
 /// Format a single `RfdcSweepSession` command line (`TUNE <l0_or_NONE> <l1_or_NONE>`).

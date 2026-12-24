@@ -1,12 +1,12 @@
 # SWiFi: An Open-Source Wi-Fi 8 Router Compiled with Siderix
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Hardware_License-CERN--OHL--S_v2-blue.svg" alt="Hardware License: CERN-OHL-S-2.0"></a>
-  <a href="LICENSES/GPL-3.0-or-later.txt"><img src="https://img.shields.io/badge/Software_License-GPLv3%2B-blue.svg" alt="Software License: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/Standard-IEEE_802.11a%2Fb%2Fg%2Fn%2Fax%2Fbe_(Wi--Fi_7)-0072B2.svg" alt="Standard: IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7)">
-  <img src="https://img.shields.io/badge/Standard-IEEE_P802.11bn_(Wi--Fi_8)-009E73.svg" alt="Standard: IEEE P802.11bn (Wi-Fi 8)">
-  <img src="https://img.shields.io/badge/Standard-IEEE_802.11bf_(ISAC)-CC79A7.svg" alt="Standard: IEEE 802.11bf (ISAC)">
-  <img src="https://img.shields.io/badge/Board-AMD_RFSoC_4x2-D55E00.svg" alt="AMD RFSoC 4x2">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/HW_Lic-CERN--OHL--S_v2-blue.svg" alt="HW License: CERN-OHL-S-2.0"></a>
+  <a href="LICENSES/GPL-3.0-or-later.txt"><img src="https://img.shields.io/badge/SW_Lic-GPLv3%2B-blue.svg" alt="SW License: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/IEEE_Std-802.11a%2Fb%2Fg%2Fn%2Fax%2Fbe_(Wi--Fi_7)-0072B2.svg" alt="IEEE Std 802.11a/b/g/n/ax/be (Wi-Fi 7)">
+  <img src="https://img.shields.io/badge/IEEE_Std-P802.11bn_(Wi--Fi_8)-009E73.svg" alt="IEEE Std P802.11bn (Wi-Fi 8)">
+  <img src="https://img.shields.io/badge/IEEE_Std-802.11bf_(ISAC)-CC79A7.svg" alt="IEEE Std 802.11bf (ISAC)">
+  <img src="https://img.shields.io/badge/Board-RFSoC_4x2-D55E00.svg" alt="Board: RFSoC 4x2">
   <img src="https://img.shields.io/badge/Vivado-2025.2-56B4E9.svg" alt="Vivado 2025.2">
   <a href="https://siderix.io"><img src="https://img.shields.io/badge/Compiled_with-Siderix-black.svg" alt="Compiled with Siderix"></a>
 </p>

@@ -17,7 +17,8 @@ use crate::abi::{
     pack_sifs_l1_trim_bits, parse_csi_frame, unpack_mlo_status, unpack_phy_status,
     unpack_pps_status, unpack_sifs_l1_trim_bits, CryptoKeyCmdV11, CryptoStatusDecoded, CsiFrame,
     EthMloHeader, FpStatReply, MloStatusDecoded, PhyStatusDecoded, PpsStatusDecoded, Wifi8Ctrl,
-    Wifi8MloMeta, BROADCAST_MAC, BW_20MHZ, BW_80MHZ, CTRL_DEDUP_FLUSH, FMT_EHT_MU, FMT_NON_HT,
+    Wifi8MloMeta, BROADCAST_MAC, BW_20MHZ, BW_80MHZ, CLOCKMATRIX_DEFAULT_ADDR, CTRL_DEDUP_FLUSH,
+    FMT_EHT_MU, FMT_NON_HT,
     MAX_RFDC_VOP_UA, MLO_CFG_CSMA_CW_MASK, MLO_CFG_CSMA_CW_SHIFT, MLO_CFG_CSMA_EN, MLO_CFG_CSI_EN,
     MLO_CFG_DSSS_DIS, MLO_CFG_L0_DIS, MLO_CFG_L1_DIS, MLO_CFG_SIFS_L1_TRIM_MASK,
     MLO_CFG_STANDALONE_DMA, ETH_DIR_CSI, ETH_DIR_FASTPATH_CMD, ETH_DIR_FASTPATH_STAT, ETH_DIR_RX,
@@ -251,6 +252,28 @@ pub struct WanStats {
     pub rx_drops: u64,
 }
 
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct ClockMatrixStatus {
+    pub detected: bool,
+    pub address: u8,
+    pub dpll: u8,
+    pub product_id: Option<String>,
+    pub firmware: Option<String>,
+    pub dco_ppb: Option<f64>,
+    pub error: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ClockSyncStatus {
+    pub clock_source: String,
+    pub lmk_pll1_locked: Option<bool>,
+    pub lmk_pll2_locked: Option<bool>,
+    pub lmk_reg_0147: Option<String>,
+    pub lmk_note: Option<String>,
+    pub pps: PpsStatusDecoded,
+    pub clockmatrix: ClockMatrixStatus,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MmioSnapshot {
     pub reachable: bool,
@@ -418,6 +441,33 @@ pub trait RadioHal: DataPlane + Send {
     /// `(to_wan, header)`, appended to `out`; `false` when there is no bridge (no WAN view).
     fn wan_heads(&mut self, _out: &mut Vec<(bool, crate::mac::fastpath::L4Head)>) -> bool {
         false
+    }
+    /// Read live reference clock source, LMK04828 PLL lock, 1PPS monitor, and Renesas ClockMatrix I2C status.
+    fn read_clock_sync(&mut self) -> ClockSyncStatus {
+        let snap = self.read_mmio_snapshot();
+        ClockSyncStatus {
+            clock_source: snap.clock_source,
+            lmk_pll1_locked: None,
+            lmk_pll2_locked: None,
+            lmk_reg_0147: None,
+            lmk_note: None,
+            pps: snap.pps_status,
+            clockmatrix: ClockMatrixStatus {
+                detected: false,
+                address: CLOCKMATRIX_DEFAULT_ADDR,
+                dpll: 1,
+                ..Default::default()
+            },
+        }
+    }
+    /// Switch LMK04828 reference clock source (`internal`/`external`/`auto`) and/or tune ClockMatrix DCO (ppb).
+    fn apply_clock_sync(
+        &mut self,
+        _clock_source: Option<&str>,
+        _dpll: u8,
+        _cm_dco_ppb: Option<f64>,
+    ) -> Result<ClockSyncStatus, String> {
+        Err("clock sync control not supported on this backend".into())
     }
 }
 
@@ -620,6 +670,7 @@ pub struct MockHal {
     pub sim_subch_busy: [u8; 2],
     pub sim_tuned_l0: Option<u8>,
     pub sim_tuned_l1: Option<u8>,
+    pub sim_cm_dco_ppb: f64,
     /// The last `rx_carrier_cfg` written (the mock behaves as an ABI revision 2 radio here).
     pub rx_carrier_cfg: Option<u32>,
     pub fastpath_v11: bool,
@@ -677,6 +728,7 @@ impl Default for MockHal {
             sim_subch_busy: [0, 0],
             sim_tuned_l0: Some(42),
             sim_tuned_l1: Some(6),
+            sim_cm_dco_ppb: 0.0,
             rx_carrier_cfg: None,
             fastpath_v11: false,
         }
@@ -1006,6 +1058,52 @@ impl RadioHal for MockHal {
                 }
             }
         }
+    }
+
+    fn read_clock_sync(&mut self) -> ClockSyncStatus {
+        let snap = self.read_mmio_snapshot();
+        ClockSyncStatus {
+            clock_source: self.clock_source.clone(),
+            lmk_pll1_locked: Some(true),
+            lmk_pll2_locked: Some(true),
+            lmk_reg_0147: Some(match self.clock_source.as_str() {
+                "external" => "0x0A".into(),
+                "auto" => "0x4A".into(),
+                _ => "0x1A".into(),
+            }),
+            lmk_note: Some("simulated LMK04828 + ClockMatrix".into()),
+            pps: snap.pps_status,
+            clockmatrix: ClockMatrixStatus {
+                detected: true,
+                address: CLOCKMATRIX_DEFAULT_ADDR,
+                dpll: 1,
+                product_id: Some("0x4001".into()),
+                firmware: Some("4.8.7".into()),
+                dco_ppb: Some(self.sim_cm_dco_ppb),
+                error: None,
+            },
+        }
+    }
+
+    fn apply_clock_sync(
+        &mut self,
+        clock_source: Option<&str>,
+        dpll: u8,
+        cm_dco_ppb: Option<f64>,
+    ) -> Result<ClockSyncStatus, String> {
+        if let Some(src) = clock_source {
+            if !matches!(src, "internal" | "external" | "auto") {
+                return Err(format!("invalid clock_source '{src}' (expected internal, external, or auto)"));
+            }
+            self.clock_source = src.to_string();
+        }
+        if let Some(ppb) = cm_dco_ppb {
+            let _ = crate::hw::mmio::encode_dpll_wr_freq(ppb, 0)?;
+            self.sim_cm_dco_ppb = ppb;
+        }
+        let mut st = self.read_clock_sync();
+        st.clockmatrix.dpll = dpll;
+        Ok(st)
     }
 
     fn wan_stats(&mut self) -> Option<WanStats> {

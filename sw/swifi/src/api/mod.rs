@@ -876,6 +876,7 @@ pub fn openapi_schema() -> serde_json::Value {
             "/api/v1/research/inject": {"post": {"summary": "Inject programmatic PHY test frames"}},
             "/api/v1/isac/state": {"get": {"summary": "Live IEEE 802.11bf ISAC per-link sensing state"}},
             "/api/v1/isac/config": {"patch": {"summary": "Update ISAC config"}},
+            "/api/v1/rf/sync": {"get": {"summary": "Read reference clock source, LMK04828 PLL lock, 1PPS, and ClockMatrix I2C status"}, "patch": {"summary": "Switch LMK04828 reference clock (internal/external/auto) and/or tune ClockMatrix DCO (ppb)"}},
             "/api/v1/isac/cir": {"get": {"summary": "CIR range-delay profile"}},
             "/api/v1/isac/doppler": {"get": {"summary": "Micro-Doppler velocity spectrum"}},
             "/api/v1/isac/events": {"get": {"summary": "ISAC sensing & proactive MLO steering events"}},
@@ -1485,6 +1486,36 @@ fn handle_connection(
             Ok(v) => Ok((200, v, vec![])),
             Err(e) => Err((400, e)),
         },
+        ("GET", "/api/v1/rf/sync") => {
+            let st = g.hal.read_clock_sync();
+            Ok((200, serde_json::to_value(st).unwrap(), vec![]))
+        }
+        ("PATCH", "/api/v1/rf/sync") => {
+            let src = body_json
+                .get("clock_source")
+                .and_then(|v| v.as_str())
+                .map(|s| s.trim().to_ascii_lowercase());
+            let dpll = body_json
+                .get("dpll")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(1)
+                .min(7) as u8;
+            let dco_ppb = body_json.get("clockmatrix_dco_ppb").and_then(|v| v.as_f64());
+            match g.hal.apply_clock_sync(src.as_deref(), dpll, dco_ppb) {
+                Ok(st) => {
+                    g.ap.log(
+                        "INFO",
+                        "sync",
+                        format!(
+                            "Reference clock sync updated: source={} lmk_pll1={:?} cm_detected={} dco_ppb={:?}",
+                            st.clock_source, st.lmk_pll1_locked, st.clockmatrix.detected, st.clockmatrix.dco_ppb
+                        ),
+                    );
+                    Ok((200, serde_json::to_value(st).unwrap(), vec![]))
+                }
+                Err(e) => Err((400, e)),
+            }
+        }
         ("GET", "/api/v1/acs") => Ok((200, g.ap.get_acs_json(), vec![])),
         ("POST", "/api/v1/acs/scan") => {
             let band = body_json
@@ -2454,6 +2485,32 @@ mod tests {
             13,
             "ACS must avoid colliding neighbor BSS color 13 on winning 5 GHz block!"
         );
+
+        // Reference clock & ClockMatrix sync REST API (GET + PATCH + range validation)
+        let (c_sync_get, sync_b) = http_call(addr, "GET", "/api/v1/rf/sync", Some(tok), None);
+        assert_eq!(c_sync_get, 200);
+        let sync_j: serde_json::Value = serde_json::from_slice(&sync_b).unwrap();
+        assert_eq!(sync_j["clock_source"], "internal");
+        assert_eq!(sync_j["clockmatrix"]["detected"], true);
+        let (c_sync_set, sync_set_b) = http_call(
+            addr,
+            "PATCH",
+            "/api/v1/rf/sync",
+            Some(tok),
+            Some(r#"{"clock_source":"external","dpll":1,"clockmatrix_dco_ppb":125.5}"#),
+        );
+        assert_eq!(c_sync_set, 200);
+        let sync_set_j: serde_json::Value = serde_json::from_slice(&sync_set_b).unwrap();
+        assert_eq!(sync_set_j["clock_source"], "external");
+        assert!((sync_set_j["clockmatrix"]["dco_ppb"].as_f64().unwrap() - 125.5).abs() < 1e-6);
+        let (c_sync_bad, _) = http_call(
+            addr,
+            "PATCH",
+            "/api/v1/rf/sync",
+            Some(tok),
+            Some(r#"{"clock_source":"bogus"}"#),
+        );
+        assert_eq!(c_sync_bad, 400);
 
         let svc_txt = include_str!("../../../../deploy/swifi.service");
         assert!(!svc_txt.contains("--wan-port"), "swifi.service must not override router_config.json wan_port!");

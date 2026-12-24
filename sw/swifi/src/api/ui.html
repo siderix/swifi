@@ -873,6 +873,40 @@ tr.clickable:hover td{background:var(--surf2)}
             <div class="switch-row"><div><div class="sw-t">HW MLD Deduplication</div><div class="sw-s">32-entry sliding window</div></div><label class="switch"><input id="rf-dedup" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
           </div>
         </div>
+
+        <div class="card mt">
+          <div class="card-hd">
+            <div><h3 class="card-title">Reference Clock &amp; Synchronization (10 MHz GPSDO / ClockMatrix)</h3><div class="card-sub">LMK04828 reference mux (J14 CLK_IN 10 MHz), 1PPS monitor (J7), and PMOD1 Renesas 8A34001 ClockMatrix I²C DCO</div></div>
+            <button class="btn sm" id="btn-sync-probe" type="button" onclick="pollRfSync()">Probe Hardware</button>
+          </div>
+          <div class="grid g3">
+            <div class="fld">
+              <label for="rf-clk-src">LMK04828 Reference Clock Source</label>
+              <select id="rf-clk-src">
+                <option value="internal">Internal (Onboard 500 MHz LMK/LMX)</option>
+                <option value="external">External 10 MHz (J14 GPSDO / ClockMatrix)</option>
+                <option value="auto">Auto (10 MHz J14 with Internal Fallback)</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label for="rf-cm-ppb">ClockMatrix DCO Trim (ppb, -25000..+25000)</label>
+              <input id="rf-cm-ppb" type="number" min="-25000" max="25000" step="0.5" placeholder="0.0">
+            </div>
+            <div class="fld" style="justify-content:flex-end">
+              <label>&nbsp;</label>
+              <div style="display:flex;gap:8px">
+                <button class="btn pri" type="button" onclick="applyRfSync(false)">Apply Clock Source</button>
+                <button class="btn" type="button" onclick="applyRfSync(true)">Set ClockMatrix DCO</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid g4 mt" id="rf-sync-status">
+            <div class="kpi"><div class="kpi-l">Active Reference</div><div class="kpi-v mono" id="sync-src">—</div><div class="kpi-s" id="sync-reg">LMK 0x147: —</div></div>
+            <div class="kpi"><div class="kpi-l">LMK04828 PLL Lock</div><div class="kpi-v" id="sync-lmk">—</div><div class="kpi-s" id="sync-lmk-sub">PLL1 / PLL2 DLD</div></div>
+            <div class="kpi"><div class="kpi-l">1PPS Reference (J7)</div><div class="kpi-v" id="sync-pps">—</div><div class="kpi-s" id="sync-pps-sub">250 MHz counter</div></div>
+            <div class="kpi"><div class="kpi-l">ClockMatrix (PMOD1)</div><div class="kpi-v" id="sync-cm">—</div><div class="kpi-s" id="sync-cm-sub">I²C 0x5B DPLL1</div></div>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== 7. ADVANCED: ISAC / SENSING ==================== -->
@@ -1081,6 +1115,7 @@ function goPage(p) {
   document.getElementById('top-title').textContent = PAGE_TITLES[p] || p;
   document.getElementById('sidebar').classList.remove('open');
   if (p === 'overview') drawThroughput();
+  if (p === 'rf') pollRfSync();
   if (p === 'isac') pollIsac();
   if (p === 'diag') pollDiag();
 }
@@ -1506,7 +1541,7 @@ function drawBarHist(cvId, histObj) {
 function renderStatus() {
   const st = S.status; if (!st) return;
   document.getElementById('sb-host').textContent = 'Wi-Fi 8 Router';
-  document.getElementById('sb-ver').textContent = 'swifi v' + (st.version || '1.0.0');
+  document.getElementById('sb-ver').textContent = 'swifi v' + (st.version || '0.9.0');
 
   const wu = st.wan_uplinks || {}, wp = wu.wan_port || '1g';
   const e1 = wu.eth0 || {}, e100 = wu.wan100g || {};
@@ -2150,6 +2185,53 @@ async function hwReset(target) {
   catch (e) { toast(e.message, 'err'); }
 }
 
+function renderRfSync(d) {
+  if (!d) return;
+  const sel = document.getElementById('rf-clk-src');
+  if (sel && document.activeElement !== sel) sel.value = d.clock_source || 'internal';
+  document.getElementById('sync-src').textContent = (d.clock_source || 'internal').toUpperCase();
+  document.getElementById('sync-reg').textContent = 'LMK 0x147: ' + (d.lmk_reg_0147 || '—');
+  const p1 = d.lmk_pll1_locked, p2 = d.lmk_pll2_locked;
+  document.getElementById('sync-lmk').textContent = (p1 == null && p2 == null)
+    ? 'N/A' : `PLL1 ${p1 ? 'LOCK' : 'UNLK'} · PLL2 ${p2 ? 'LOCK' : 'UNLK'}`;
+  document.getElementById('sync-lmk-sub').textContent = d.lmk_note || 'PLL1 / PLL2 DLD';
+  const pps = d.pps || {};
+  document.getElementById('sync-pps').textContent = pps.seen ? (pps.lost ? 'Lost' : 'Locked') : 'No 1PPS';
+  document.getElementById('sync-pps-sub').textContent = pps.seen
+    ? `${pps.count || 0} edges · ${pps.freq_offset_ppm != null ? pps.freq_offset_ppm.toFixed(3) + ' ppm' : pps.period_cc + ' CC'}`
+    : 'J7 PPS_IN idle';
+  const cm = d.clockmatrix || {};
+  document.getElementById('sync-cm').textContent = cm.detected ? `8A34001 (${cm.firmware || '?'})` : 'Not Detected';
+  document.getElementById('sync-cm-sub').textContent = cm.detected
+    ? `DPLL${cm.dpll ?? 1}: ${cm.dco_ppb != null ? cm.dco_ppb.toFixed(2) + ' ppb' : '—'}`
+    : (cm.error || 'PMOD1 I²C 0x5B');
+  const ppbIn = document.getElementById('rf-cm-ppb');
+  if (ppbIn && cm.detected && cm.dco_ppb != null && document.activeElement !== ppbIn) {
+    ppbIn.value = cm.dco_ppb.toFixed(2);
+  }
+}
+
+async function pollRfSync() {
+  try {
+    const r = await api('GET', '/api/v1/rf/sync');
+    renderRfSync(r.data);
+  } catch {}
+}
+
+async function applyRfSync(withDco) {
+  const body = { clock_source: document.getElementById('rf-clk-src').value };
+  if (withDco) {
+    const v = Number(document.getElementById('rf-cm-ppb').value || 0);
+    body.clockmatrix_dco_ppb = v;
+  }
+  try {
+    const r = await api('PATCH', '/api/v1/rf/sync', body);
+    renderRfSync(r.data);
+    toast(withDco ? 'ClockMatrix DCO updated' : ('Reference clock set to ' + r.data.clock_source), 'ok');
+    refreshAll(false);
+  } catch (e) { toast('Clock sync failed: ' + e.message, 'err'); }
+}
+
 /* ---------- Polling Loop ---------- */
 async function refreshAll(forceCfg = false) {
   try {
@@ -2169,6 +2251,7 @@ async function refreshAll(forceCfg = false) {
     if (S.page === 'overview') drawThroughput();
     if (S.page === 'isac') pollIsac();
     if (S.page === 'diag') pollDiag();
+    if (S.page === 'rf' && forceCfg) pollRfSync();
   } catch {}
 }
 window.addEventListener('resize', () => { if (S.page === 'overview') drawThroughput(); });

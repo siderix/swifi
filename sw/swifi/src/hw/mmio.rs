@@ -15,8 +15,9 @@ use crate::hw::tap::{TapDevice, WAN_FRAME};
 use crate::mac::fastpath::L4Head;
 use crate::mac::timing::{TX_RECORD_SLOW_US, TX_RECORD_WAIT_BOUND_US};
 use crate::hw::{
-    command_bytes, command_header, rx_event_reuse, DataPlane, EthCsr, HwCtrlPatch, MmioSnapshot, RadioHal, RfdcDiag, RfdcLinkPatch,
-    Mm2sEnd, RxEvent, TxParams, TxPathStatus, WanStats,
+    command_bytes, command_header, rx_event_reuse, ClockMatrixStatus, ClockSyncStatus, DataPlane,
+    EthCsr, HwCtrlPatch, MmioSnapshot, RadioHal, RfdcDiag, RfdcLinkPatch, Mm2sEnd, RxEvent,
+    TxParams, TxPathStatus, WanStats,
 };
 use std::fs::{self, File, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
@@ -759,6 +760,71 @@ impl AxiIicClockMatrix {
         }
         self.wait_sr(IIC_SR_BB, 0, true)?;
         Ok(out)
+    }
+
+    pub fn select_page(&self, addr: u16) -> Result<(), String> {
+        self.write_raw(&[0xFC, 0x00, (addr >> 8) as u8, 0x10, 0x20])
+    }
+
+    pub fn read_reg(&self, addr: u16, count: u8) -> Result<Vec<u8>, String> {
+        self.select_page(addr)?;
+        self.read_raw((addr & 0xFF) as u8, count)
+    }
+
+    pub fn write_reg(&self, addr: u16, data: &[u8]) -> Result<(), String> {
+        self.select_page(addr)?;
+        let mut buf = Vec::with_capacity(1 + data.len());
+        buf.push((addr & 0xFF) as u8);
+        buf.extend_from_slice(data);
+        self.write_raw(&buf)
+    }
+
+    pub fn probe_status(&self, dpll: u8) -> ClockMatrixStatus {
+        let mut st = ClockMatrixStatus {
+            detected: false,
+            address: self.address,
+            dpll,
+            ..Default::default()
+        };
+        let fw = match self.read_reg(0xC024, 3) {
+            Ok(v) => v,
+            Err(e) => {
+                self.reset();
+                st.error = Some(e);
+                return st;
+            }
+        };
+        let prod = match self.read_reg(0xC032, 2) {
+            Ok(v) => v,
+            Err(e) => {
+                self.reset();
+                st.error = Some(e);
+                return st;
+            }
+        };
+        let prod_id = u16::from_le_bytes([prod[0], prod[1]]);
+        if prod_id == 0x0000 || prod_id == 0xFFFF {
+            st.error = Some(format!("unexpected product ID 0x{prod_id:04X}"));
+            return st;
+        }
+        st.detected = true;
+        st.product_id = Some(format!("0x{prod_id:04X}"));
+        st.firmware = Some(format!("{}.{}.{}", fw[0], fw[1], fw[2]));
+        let dco_addr = CLOCKMATRIX_DCO_ADDR_BASE.wrapping_add(8u16 * u16::from(dpll.min(7)));
+        if let Ok(raw) = self.read_reg(dco_addr, 6) {
+            if let Ok(arr) = <[u8; 6]>::try_from(raw.as_slice()) {
+                st.dco_ppb = Some(decode_dpll_wr_freq(&arr));
+            }
+        }
+        st
+    }
+
+    pub fn set_dco_ppb(&self, dpll: u8, ppb: f64) -> Result<ClockMatrixStatus, String> {
+        let dco_addr = CLOCKMATRIX_DCO_ADDR_BASE.wrapping_add(8u16 * u16::from(dpll.min(7)));
+        let before = self.read_reg(dco_addr, 6)?;
+        let encoded = encode_dpll_wr_freq(ppb, before[5])?;
+        self.write_reg(dco_addr, &encoded)?;
+        Ok(self.probe_status(dpll))
     }
 }
 
@@ -1831,6 +1897,73 @@ impl RadioHal for StandaloneDmaHal {
         let Some(b) = self.wan_bridge.as_ref() else { return false };
         out.extend(b.heads.try_iter());
         true
+    }
+
+    fn read_clock_sync(&mut self) -> ClockSyncStatus {
+        let pps = unpack_pps_status(self.ctrl.pps_gpio.read32(GPIO_DATA), self.ctrl.pps_gpio.read32(GPIO2_DATA));
+        let (pll1, pll2, r147, note) = match self.ctrl.rfdc_ctrl.sync_lmk_clock(None) {
+            Ok(v) => v,
+            Err(e) => (None, None, None, Some(e)),
+        };
+        let cm = match AxiIicClockMatrix::open(CLOCKMATRIX_DEFAULT_ADDR) {
+            Ok(dev) => dev.probe_status(1),
+            Err(e) => ClockMatrixStatus {
+                detected: false,
+                address: CLOCKMATRIX_DEFAULT_ADDR,
+                dpll: 1,
+                error: Some(e),
+                ..Default::default()
+            },
+        };
+        ClockSyncStatus {
+            clock_source: self.ctrl.clock_source.clone(),
+            lmk_pll1_locked: pll1,
+            lmk_pll2_locked: pll2,
+            lmk_reg_0147: r147,
+            lmk_note: note,
+            pps,
+            clockmatrix: cm,
+        }
+    }
+
+    fn apply_clock_sync(
+        &mut self,
+        clock_source: Option<&str>,
+        dpll: u8,
+        cm_dco_ppb: Option<f64>,
+    ) -> Result<ClockSyncStatus, String> {
+        let (pll1, pll2, r147, note) = if let Some(src) = clock_source {
+            let res = self.ctrl.rfdc_ctrl.sync_lmk_clock(Some(src))?;
+            self.ctrl.clock_source = src.to_string();
+            res
+        } else {
+            self.ctrl.rfdc_ctrl.sync_lmk_clock(None).unwrap_or((None, None, None, None))
+        };
+        let cm = if let Some(ppb) = cm_dco_ppb {
+            let dev = AxiIicClockMatrix::open(CLOCKMATRIX_DEFAULT_ADDR)?;
+            dev.set_dco_ppb(dpll, ppb)?
+        } else {
+            match AxiIicClockMatrix::open(CLOCKMATRIX_DEFAULT_ADDR) {
+                Ok(dev) => dev.probe_status(dpll),
+                Err(e) => ClockMatrixStatus {
+                    detected: false,
+                    address: CLOCKMATRIX_DEFAULT_ADDR,
+                    dpll,
+                    error: Some(e),
+                    ..Default::default()
+                },
+            }
+        };
+        let pps = unpack_pps_status(self.ctrl.pps_gpio.read32(GPIO_DATA), self.ctrl.pps_gpio.read32(GPIO2_DATA));
+        Ok(ClockSyncStatus {
+            clock_source: self.ctrl.clock_source.clone(),
+            lmk_pll1_locked: pll1,
+            lmk_pll2_locked: pll2,
+            lmk_reg_0147: r147,
+            lmk_note: note,
+            pps,
+            clockmatrix: cm,
+        })
     }
 }
 
