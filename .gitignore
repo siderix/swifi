@@ -1,0 +1,6 @@
+*.log
+*.jou
+*.tmp
+.DS_Store
+build/
+target/

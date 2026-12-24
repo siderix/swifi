@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "SWiFi: An Open-Source Wi-Fi 8 Router Compiled with Siderix"
+message: "If you use SWiFi in your research or engineering work, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Zhao
+    given-names: Wuqiong
+    email: wqzhao@ucsd.edu
+    affiliation: "University of California San Diego"
+  - family-names: Zhang
+    given-names: Xinyu
+    email: xyzhang@ucsd.edu
+    affiliation: "University of California San Diego"
+repository-code: "https://github.com/siderix/swifi"
+url: "https://siderix.io"
+license: CERN-OHL-S-2.0
+keywords:
+  - Wi-Fi 8
+  - Wi-Fi 7
+  - IEEE 802.11bn
+  - IEEE 802.11be
+  - IEEE 802.11bf
+  - ISAC
+  - Multi-Link Operation
+  - RFSoC
+  - FPGA
+  - Rust
+  - Siderix

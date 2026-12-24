@@ -1,0 +1,62 @@
+# SWiFi: An Open-Source Wi-Fi 8 Router Compiled with Siderix
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Release-Preview-orange.svg" alt="Release: Preview">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Hardware_License-CERN--OHL--S_v2-blue.svg" alt="Hardware License: CERN-OHL-S-2.0"></a>
+  <a href="LICENSES/GPL-3.0-or-later.txt"><img src="https://img.shields.io/badge/Software_License-GPLv3%2B-blue.svg" alt="Software License: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/Standard-IEEE_802.11a%2Fb%2Fg%2Fn%2Fax%2Fbe_(Wi--Fi_7)-0072B2.svg" alt="Standard: IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7)">
+  <img src="https://img.shields.io/badge/Standard-IEEE_P802.11bn_(Wi--Fi_8)-009E73.svg" alt="Standard: IEEE P802.11bn (Wi-Fi 8)">
+  <img src="https://img.shields.io/badge/Standard-IEEE_802.11bf_(ISAC)-CC79A7.svg" alt="Standard: IEEE 802.11bf (ISAC)">
+  <img src="https://img.shields.io/badge/Board-AMD_RFSoC_4x2-D55E00.svg" alt="AMD RFSoC 4x2">
+  <img src="https://img.shields.io/badge/Vivado-2025.2-56B4E9.svg" alt="Vivado 2025.2">
+  <a href="https://siderix.io"><img src="https://img.shields.io/badge/Compiled_with-Siderix-black.svg" alt="Compiled with Siderix"></a>
+</p>
+
+> **Feature Preview:** This repository is a preview of **SWiFi** (*Siderix Wi-Fi*). Compiled RTL, Vivado 2025.2 SoC integration scripts, verification testbenches, standalone ARM Linux runtime binaries, and prebuilt RFSoC 4x2 deployment packages will be published here as the release is finalized.
+
+**SWiFi** is an open-source, standalone **Dual-Band (2.4 GHz and 5 GHz) Simultaneous Transmit and Receive (STR) Multi-Link Operation (MLO) Wi-Fi 8 router** compiled from single-source Rust onto a single **AMD RFSoC 4x2 (`xczu48dr`)** with [Siderix](https://siderix.io), paired with an external direct-RF front-end as used in [SORU](https://github.com/siderix/soru) ([arXiv:2612.09502](https://arxiv.org/abs/2612.09502)).
+
+One persistent Siderix-compiled FPGA fabric integrates multi-generation IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7) and draft P802.11bn (Wi-Fi 8 UHR) PHYs, deadline-compliant hardware CSMA/CA and autonomous SIFS replies, a **default zero-CPU 100 GbE PL data plane** with hardware A-MPDU aggregation, 256-bit BlockAck, and dual-band STR MLO striping, **line-rate cut-through inline encryption** (`AES-128-CCMP` / `AES-256-GCMP`), and strictly non-blocking **IEEE 802.11bf CSI export**. On the embedded ARM Cortex-A53 Linux processor, a single statically linked `swifi` runtime handles High-MAC/MLD, WPA3-SAE, DHCPv4, on-device ISAC DSP, an interactive web control dashboard, and compatibility routing for the onboard 1 GbE RJ45 port.
+
+In preliminary live over-the-air testing on AMD RFSoC 4x2, SWiFi's single **160 MHz 5 GHz link** already sustains **1 Gb/s+** throughput to an unmodified commercial Wi-Fi 7 smartphone (both open and WPA3-SAE). Full architectural details and complete benchmark results will be published with the public release.
+
+---
+
+## Key Features
+
+| Category | Capability |
+| :--- | :--- |
+| **Standards** | IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7), draft IEEE P802.11bn (Wi-Fi 8 UHR), and IEEE 802.11bf (ISAC) |
+| **Dual-Band STR MLO** | **Link 0:** 5 GHz, 20–160 MHz OFDM (up to 4096-QAM, 1-SS)<br>**Link 1:** 2.4 / 5 GHz, 20–80 MHz OFDM + parallel IEEE 802.11b DSSS RX |
+| **Wi-Fi 8 (UHR) Features** | `2×LDPC` (`L = 3888`), distributed RU (`dRU-106`), UHR-ELR, UHR-DUP redundant dual-link duplication with hardware MLD deduplication, 8-subchannel NPCA energy sensing, preamble puncturing, Dynamic Sub-Band Operation (DSO), Coordinated Spatial Reuse (Co-SR) backoff, and low-latency TX preemption |
+| **Default 100 GbE PL Data Plane** | Zero-CPU hardware data plane bridging `100GbE` QSFP28 CMAC directly to the wireless modem: hardware flow/NAT switch, on-chip URAM ring A-MPDU aggregation, 256-bit EHT BlockAck snooping & selective hardware retry, uplink A-MPDU unwrapping, and dual-link STR MLO striping |
+| **Real-Time Low-MAC** | Hardware CSMA/CA with virtual NAV, prioritized TX arbitration, autonomous SIFS Normal ACK / CTS / Compressed BlockAck, and fail-safe per-link TDD T/R switch control |
+| **Inline Encryption** | Line-rate cut-through hardware `AES-128-CCMP` and `AES-256-GCMP` with 48-bit monotonic PN replay protection in hardware |
+| **IEEE 802.11bf CSI & ISAC** | Strictly non-blocking per-subcarrier CSI tap feeding on-device phase-sanitized CIR, micro-Doppler, respiration sensing, proactive MLO blockage steering, and `.sxc` / `.jsonl` dataset export |
+| **ARM Linux Runtime** | Single statically linked `aarch64-musl` Rust binary (`swifi`): High-MAC/MLD, ARF, WPA2/WPA3-SAE + 802.11w PMF, RFC 2131 DHCPv4, NAT, OpenAPI 3.0 REST/SSE server, embedded web dashboard, and `1 GbE` RJ45 (`eth0`) compatibility routing |
+| **RF Front-End & Sync** | Direct-RF converters on RFSoC 4x2 paired with an external sub-6 GHz TDD RF front-end as used in [SORU](https://github.com/siderix/soru) ([Houdini-sdr/pcb_sub6RFE_txrxboard](https://github.com/Houdini-sdr/pcb_sub6RFE_txrxboard)); optional external 10 MHz ClockMatrix / GPSDO synchronization |
+
+---
+
+## On-Device Control Dashboard
+
+SWiFi embeds an offline-capable web control dashboard and OpenAPI 3.0 REST/SSE server inside the `swifi` ARM Linux binary:
+
+![SWiFi On-Device Control Dashboard Overview](docs/assets/dashboard_overview.png)
+
+---
+
+## Licensing & Contributions
+
+- **Hardware, RTL, Constraints & SoC Integration (`CERN-OHL-S-2.0`):** Distributed under the **CERN Open Hardware Licence Version 2 — Strongly Reciprocal** ([LICENSE](LICENSE)). This strongly reciprocal open-hardware license applies to FPGA bitstreams, modified RTL, and **fabricated ASICs / mask works** derived from SWiFi.
+- **Userspace Software & Dashboard (`GPL-3.0-or-later`):** The `swifi` ARM Linux control runtime, web dashboard, and host tooling are distributed under **[GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt)**.
+- **Inbound Contributions (Apache-2.0-Based CLA):** External contributions are accepted under an **Apache-2.0-based Contributor License Agreement** ([CLA.md](CLA.md)) and DCO 1.1 (`git commit -s`); see [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Commercial Licensing:** Organizations seeking to incorporate SWiFi into proprietary FPGAs, ASICs, or closed-source products without copyleft obligations may contact the authors or [Siderix](https://siderix.io) for commercial licensing.
+
+---
+
+## Citation & Acknowledgments
+
+SWiFi is developed at the **University of California San Diego** by **[Wuqiong Zhao](https://wqzhao.org)** and **[Xinyu Zhang](https://xyzhang.ucsd.edu)**, supported in part by **NSF under Grant CNS-2346550**, and compiled with **[Siderix](https://siderix.io)**.
+
+The SWiFi technical report and BibTeX citation will be posted here soon (see [CITATION.cff](CITATION.cff) for repository metadata).
