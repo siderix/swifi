@@ -224,14 +224,25 @@ pub struct FpTrafficDelta {
     pub ul_bytes: u32,
 }
 
+/// Dual-link STR (non-DUP) per-poll telemetry from PL counters.
+#[derive(Clone, Copy, Debug)]
+pub struct FpDualSample {
+    pub sta_key: [u8; 6],
+    pub ba_links: u8,
+    pub timeouts: u32,
+    pub ba_rx: u32,
+    pub acked: usize,
+    pub lost: usize,
+}
+
 /// What one stat reply means for the station side.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FpStatOutcome {
     /// `FLUSH_STA` completed: the station and the SN to resume software `TID 0` from.
     pub flushed: Option<([u8; 6], u16)>,
     pub rate: Option<FpRateSample>,
-    /// Dual-link STR (non-DUP) per-poll silence telemetry: `(sta_key, ba_links, timeouts, ba_rx)`.
-    pub dual_silence: Option<([u8; 6], u8, u32, u32)>,
+    /// Dual-link STR (non-DUP) per-poll rate/silence telemetry.
+    pub dual_silence: Option<FpDualSample>,
     pub traffic_delta: Option<FpTrafficDelta>,
     pub stalled: Option<[u8; 6]>,
     pub restart_ba: bool,
@@ -916,20 +927,25 @@ impl FastpathManager {
                     ul_bytes,
                 });
             }
-            // Aggregate retry totals cannot train either link's individual rate controller,
-            // but per-link `ba_links` directly identifies a silent link in non-DUP dual-link STR.
-            if ent.link1.is_none() && (timeouts > 0 || ba_rx > 0) {
+            // Aggregate retry totals cannot train either link's individual rate controller directly,
+            // but per-link `ba_links`, forwarded PS BA counts, and aggregate MPDU retx/timeouts
+            // track both links cleanly in non-DUP dual-link STR.
+            if (timeouts > 0 || ba_rx > 0) && (!ent.has_link1() || !ent.link1_is_dup()) {
                 // !HEURISTIC!: PL reports the outstanding SN span, not a BA popcount.
                 // Credit its net retirement only on BA progress. Subtract both ingress
                 // and retry-limit drops. Each retry mark is a lost attempt.
                 let acked = (fresh as usize + usize::from(prev.outstanding()))
                     .saturating_sub(drops as usize + usize::from(stat.outstanding()));
-                out.rate = Some(FpRateSample {
-                    sta_key: ent.sta_key, ctrl: ent.last_rate.ctrl(), acked, lost,
-                    timeouts, ba_rx, bursts, bytes,
-                });
-            } else if ent.has_link1() && !ent.link1_is_dup() && stat.sta_en && (timeouts > 0 || ba_rx > 0) {
-                out.dual_silence = Some((ent.sta_key, stat.ba_links, timeouts, ba_rx));
+                if ent.link1.is_none() {
+                    out.rate = Some(FpRateSample {
+                        sta_key: ent.sta_key, ctrl: ent.last_rate.ctrl(), acked, lost,
+                        timeouts, ba_rx, bursts, bytes,
+                    });
+                } else if stat.sta_en {
+                    out.dual_silence = Some(FpDualSample {
+                        sta_key: ent.sta_key, ba_links: stat.ba_links, timeouts, ba_rx, acked, lost,
+                    });
+                }
             }
             // Block Ack watchdog: expiries pile up while no Block Ack arrives. A reply without either keeps
             // the count; Block Ack progress, a disabled slot or the first reply restarts it. Both the rate

@@ -452,6 +452,12 @@ pub struct Wifi8AccessPoint {
 
     pub ba_rx_sessions: HashMap<([u8; 6], u8), BaRxSession>,
     pub ba_tx_window: HashMap<([u8; 6], u8), BlockAckTxWindow>,
+    /// Per-poll `(ba_frames, acked_mpdus)` observed on PS from PL-forwarded TID-0 Compressed BAs,
+    /// drained once per PL stat poll for per-link dual-STR rate attribution.
+    pl_ba_obs: HashMap<([u8; 6], u8), (u32, u32)>,
+    /// Pre-probe `(to_permille, retx_permille, link_bas)` baseline for an active dual-link STR
+    /// upward probe so a probe-induced timeout or MPDU-retx jump reverts immediately.
+    dual_probe_base: HashMap<[u8; 6], (u32, u32, u32)>,
     ack_owner: [Option<AckOwner>; 2],
     ordinary_tx_q: [VecDeque<QueuedOrdinaryFrame>; 2],
     addba_pending: HashMap<([u8; 6], u8), AddbaPending>,
@@ -642,6 +648,8 @@ impl Wifi8AccessPoint {
 
             ba_rx_sessions: HashMap::new(),
             ba_tx_window: HashMap::new(),
+            pl_ba_obs: HashMap::new(),
+            dual_probe_base: HashMap::new(),
             ack_owner: [None, None],
             ordinary_tx_q: [VecDeque::new(), VecDeque::new()],
             addba_pending: HashMap::new(),
@@ -1695,27 +1703,48 @@ impl Wifi8AccessPoint {
         self.fastpath_may_carry_ignoring_l0_ps(sta_key) && !self.is_sta_link_sleeping(*sta_key, 0)
     }
 
-    /// Keep an already-offloaded dual-link PL slot armed across brief Link-0 PM=1 naps while
-    /// Link 1 stays awake and Link-0 Beacon TIM wakes Link 0, so PL cross-link failover absorbs
-    /// transient MLO naps without destructive `FLUSH_STA` ring discard.
+    /// Keep an already-offloaded PL slot armed across brief transient MLO PM=1 micro-sleeps
+    /// while Beacon TIM wakes the sleeping link(s), avoiding destructive `FLUSH_STA` ring discard.
     fn fastpath_keep_armed(&self, sta_key: &[u8; 6], now_ns: u64) -> bool {
         if self.fastpath_may_carry(sta_key) {
             return true;
         }
-        // !HEURISTIC!: 500 ms (~5 beacons) covers transient MLO Link-0 naps/scans without
-        // keeping a permanently Doze Link 0 armed.
+        if !self.fastpath_may_carry_ignoring_l0_ps(sta_key) {
+            return false;
+        }
+        // !HEURISTIC!: 500 ms (~5 beacons) covers transient MLO Link-0 naps while Link 1 stays
+        // awake; 250 ms (~2.5 beacons) absorbs brief simultaneous both-link PM=1 micro-sleeps on
+        // active flows while Beacon TIM on both links wakes the handset.
         const DUAL_LINK_L0_PS_GRACE_NS: u64 = 500_000_000;
-        let dual_active = self.fastpath.sta_slot(sta_key).is_some_and(|s| {
+        const BOTH_LINKS_PS_GRACE_NS: u64 = 250_000_000;
+        let slot_opt = self.fastpath.sta_slot(sta_key);
+        let dual_active = slot_opt.is_some_and(|s| {
             self.fastpath.sta_slots[usize::from(s)]
                 .as_ref()
                 .is_some_and(|e| e.has_link1())
         });
-        dual_active
-            && self.fastpath_may_carry_ignoring_l0_ps(sta_key)
+        let has_flows = slot_opt.is_some_and(|s| {
+            self.fastpath.flows.iter().flatten().any(|f| f.sta_slot == s)
+        });
+        let l0_sleep_ns = self
+            .ps_sleeping_links
+            .get(&(*sta_key, 0))
+            .copied()
+            .filter(|&t0| t0 > 0)
+            .map(|t0| now_ns.saturating_sub(t0));
+        if dual_active
             && !self.is_sta_link_sleeping(*sta_key, 1)
-            && self.ps_sleeping_links
-                .get(&(*sta_key, 0))
-                .is_some_and(|&t0| t0 > 0 && now_ns.saturating_sub(t0) < DUAL_LINK_L0_PS_GRACE_NS)
+            && l0_sleep_ns.is_some_and(|dt| dt < DUAL_LINK_L0_PS_GRACE_NS)
+        {
+            return true;
+        }
+        has_flows
+            && l0_sleep_ns.is_some_and(|dt| dt < BOTH_LINKS_PS_GRACE_NS)
+            && (!self.is_sta_link_sleeping(*sta_key, 1)
+                || self
+                    .ps_sleeping_links
+                    .get(&(*sta_key, 1))
+                    .is_some_and(|&t1| t1 > 0 && now_ns.saturating_sub(t1) < BOTH_LINKS_PS_GRACE_NS))
     }
 
     /// Only a station otherwise ready for SET_STA may request a drain of software TID 0.
@@ -1765,9 +1794,17 @@ impl Wifi8AccessPoint {
         let cmd = self.fastpath_template(hal, sta_key, 0)?;
         let slot = self.fastpath.enable_sta(hal, sta_key, cmd).ok()?;
         let dual = self.sync_fastpath_link1(hal, sta_key, slot);
+        if dual {
+            if let Some(l0_cmd) = self.fastpath_template(hal, sta_key, 0) {
+                let _ = self.fastpath.maybe_update_sta_rate(hal, &sta_key, l0_cmd.rate());
+            }
+        }
+        let eff_max = self.fastpath.sta_slots[usize::from(slot)]
+            .as_ref()
+            .map_or(cmd.max_agg_bytes, |e| e.last_rate.max_agg_bytes);
         self.log("INFO", "fastpath", format!(
             "Enabled PL Data Plane slot {slot} for {} ({} TID0 SSN={} MCS{} max={} B)",
-            fmt_mac(&sta_key), if dual { "STR" } else { "L0" }, cmd.ba_start_sn, cmd.rate().ctrl().mcs(), cmd.max_agg_bytes
+            fmt_mac(&sta_key), if dual { "STR" } else { "L0" }, cmd.ba_start_sn, cmd.rate().ctrl().mcs(), eff_max
         ));
         Some(slot)
     }
@@ -1847,13 +1884,25 @@ impl Wifi8AccessPoint {
         }
         let now = self.now_ns();
         let dup_pl = self.mlo_policy == MloPolicy::Dup && self.fastpath.cap_mlo_dup == Some(true);
+        // !HEURISTIC!: 500 ms (~5 beacons) Link-1 PM=1 grace mirrors `DUAL_LINK_L0_PS_GRACE_NS`
+        // so brief handset Link-1 micro-sleeps do not yank `SET_LINK1` off/on and thrash Link 0
+        // `max_agg_bytes` while Link-1 Beacon TIM wakes the handset.
+        const DUAL_LINK_L1_PS_GRACE_NS: u64 = 500_000_000;
+        let already_l1 = self.fastpath.sta_slots[usize::from(slot)]
+            .as_ref()
+            .is_some_and(|e| e.has_link1());
+        let l1_awake_or_grace = !self.is_sta_link_sleeping(sta, 1)
+            || (already_l1
+                && self.ps_sleeping_links.get(&(sta, 1)).is_some_and(|&t1| {
+                    t1 > 0 && now.saturating_sub(t1) < DUAL_LINK_L1_PS_GRACE_NS
+                }));
         let eligible = self.has_both_links(&sta) && self.is_link_operational(1)
             && !self.eht_retry.contains_key(&(sta, 1))
             && self.sta_overrides.get(&sta).and_then(StaOverride::pinned_link).is_none()
-            && !self.is_sta_link_sleeping(sta, 1) && !self.sta_nonht_links.contains(&(sta, 1))
+            && l1_awake_or_grace && !self.sta_nonht_links.contains(&(sta, 1))
             && (self.mlo_policy == MloPolicy::Stripe
                 || dup_pl
-                || (self.mlo_policy == MloPolicy::Steer && self.is_link_dl_eligible(sta, 1, now, true)));
+                || (self.mlo_policy == MloPolicy::Steer && self.is_link_dl_eligible(sta, 1, now, !already_l1)));
         let cmd = if eligible { self.fastpath_template(hal, sta, 1) } else { None };
         self.fastpath.set_link1(hal, slot, cmd, dup_pl)
     }
@@ -1866,6 +1915,51 @@ impl Wifi8AccessPoint {
         } else {
             (FP_BA_WAIT_FIELD_MAX_US - FP_BA_EXCHANGE_TAIL_US, 255)
         }
+    }
+
+    /// In dual-link non-DUP STR, bound Link 0's PSDU bytes to at most `L0_PSDU_FIFO_DEPTH` (64 KiB)
+    /// so `head` always clears `mlo_tx_dispatch` without PHY-rate HoL blocking of Link 1, and below
+    /// 64 KiB match `(l0_fifo + b0_matched) / 2` to Link 1's burst airtime so pipelined `next` never
+    /// stalls Link 1 either.
+    fn fastpath_str_non_hol_psdu(&self, sta_key: &[u8; 6], bw: u8, mcs: u8, gi_idx: u8, radio: usize) -> usize {
+        let l1_bw = self.link_bw_code(1);
+        let l1_cap = self.max_mcs(1, true);
+        let l1_mcs = self
+            .resolved_force_mcs(sta_key, 1)
+            .or_else(|| self.ba_tx_window.get(&(*sta_key, 0)).map(|w| w.peek_mcs(1, l1_cap)))
+            .unwrap_or(l1_cap);
+        let l1_psdu = self
+            .max_pl_psdu_for_link(1)
+            .min(self.max_ampdu_bytes)
+            .min(self.sta_ampdu_cap(sta_key));
+        let t1_us = eht_ppdu_duration_us(l1_psdu, l1_bw, l1_mcs, gi_idx);
+        let l0_fifo = self.max_pl_psdu_l0();
+        let b0_matched = max_eht_psdu_bytes_within(bw, mcs, gi_idx, t1_us, radio);
+        let cap = if b0_matched <= l0_fifo {
+            (l0_fifo + b0_matched) / 2
+        } else {
+            l0_fifo
+        };
+        cap.max(FP_MIN_AGG_BYTES)
+    }
+
+    /// True when Link 0 should size its PL A-MPDU for non-HoL dual-link STR alongside Link 1.
+    fn fastpath_is_dual_str_l0(&self, sta_key: &[u8; 6]) -> bool {
+        if self.mlo_policy == MloPolicy::Dup {
+            return false;
+        }
+        if let Some(slot) = self.fastpath.sta_slot(sta_key) {
+            return self.fastpath.sta_slots[usize::from(slot)]
+                .as_ref()
+                .is_some_and(|e| e.has_link1() && !e.link1_is_dup());
+        }
+        self.mlo_policy == MloPolicy::Stripe
+            && self.has_both_links(sta_key)
+            && self.is_link_operational(1)
+            && !self.eht_retry.contains_key(&(*sta_key, 1))
+            && self.sta_overrides.get(sta_key).and_then(StaOverride::pinned_link).is_none()
+            && !self.is_sta_link_sleeping(*sta_key, 1)
+            && !self.sta_nonht_links.contains(&(*sta_key, 1))
     }
 
     /// The armed slot's aggregate limits on `lid`, in the cleartext bytes the aggregator counts. With
@@ -1882,9 +1976,12 @@ impl Wifi8AccessPoint {
             let cap = self.max_pl_psdu_for_link(lid).min(self.max_pl_psdu_l0());
             (cap, cap.min(narrow).min(self.max_ampdu_bytes))
         };
-        let on_air = max_eht_psdu_bytes_within(bw, mcs, gi_idx, ppdu_us, radio)
+        let mut on_air = max_eht_psdu_bytes_within(bw, mcs, gi_idx, ppdu_us, radio)
             .min(self.fastpath.agg_limit.unwrap_or(usize::MAX))
             .min(self.sta_ampdu_cap(sta_key));
+        if long && self.fastpath_is_dual_str_l0(sta_key) {
+            on_air = on_air.min(self.fastpath_str_non_hol_psdu(sta_key, bw, mcs, gi_idx, radio));
+        }
         let mpdus = match (long, cap_long) {
             // !HEURISTIC!: MPDUs average 512 bytes or more, so a short PPDU's bytes are not all set aside for cipher.
             (true, _) => (on_air / 512).clamp(1, self.fastpath.long_ampdu_mpdus()),
@@ -1911,13 +2008,17 @@ impl Wifi8AccessPoint {
     pub fn sync_fastpath_sta_rate(&mut self, hal: &mut dyn RadioHal, sta_key: [u8; 6]) -> bool {
         let Some(slot) = self.fastpath.sta_slot(&sta_key) else { return false };
         if !hal.has_hw_fastpath() { return false; }
-        let Some(cmd) = self.fastpath_template(hal, sta_key, 0) else { return false };
+        let l1_changed = self.sync_fastpath_link1(hal, sta_key, slot);
+        if self.fastpath.sta_slot(&sta_key).is_none() {
+            return l1_changed;
+        }
+        let Some(cmd) = self.fastpath_template(hal, sta_key, 0) else { return l1_changed };
         let rate = cmd.rate();
         let changed = self.fastpath.maybe_update_sta_rate(hal, &sta_key, rate);
         if changed {
             self.log("INFO", "fastpath", format!("PL fast path rate for {}: MCS{} max={} B", fmt_mac(&sta_key), rate.ctrl().mcs(), rate.max_agg_bytes));
         }
-        self.sync_fastpath_link1(hal, sta_key, slot) || changed
+        l1_changed || changed
     }
 
     /// Process an incoming `ETH_DIR_FASTPATH_STAT = 6` reply from PL (`flushed = 1` re-anchors SW `TID 0` SN!).
@@ -1971,12 +2072,21 @@ impl Wifi8AccessPoint {
                 }
             }
         }
-        if let Some((sta_key, ba_links, timeouts, ba_rx)) = out.dual_silence {
-            // Dual-link STR rate maintenance using per-link `ba_links` and aggregate timeout share:
-            // - Revert any active single-link upward probe on a timeout spike (`>=25%`) or silence.
-            // - Step down Link 1 on 3 consecutive 100 ms polls (`300 ms`) with `ba_links == 1`.
-            // - On clean `ba_links == 3` polls (`<=20%` timeouts), probe at most one link up at a
-            //   time (Link 0 first, then Link 1) so probe attribution is unambiguous.
+        if let Some(ds) = out.dual_silence {
+            let (sta_key, ba_links, timeouts, ba_rx, acked, lost) =
+                (ds.sta_key, ds.ba_links, ds.timeouts, ds.ba_rx, ds.acked, ds.lost);
+            let obs = [
+                self.pl_ba_obs.remove(&(sta_key, 0)).unwrap_or((0, 0)),
+                self.pl_ba_obs.remove(&(sta_key, 1)).unwrap_or((0, 0)),
+            ];
+            let has_obs = obs[0].0 > 0 || obs[1].0 > 0;
+            // Dual-link STR rate maintenance using per-link `ba_links`, forwarded PS BA counts,
+            // aggregate MPDU retx ratio, and timeout share:
+            // - Revert any active upward probe on link silence, timeout spike, or high MPDU retx.
+            // - Step down either awake link on 3 consecutive 100 ms polls (`300 ms`) of silence
+            //   while the partner link delivers BAs, or on sustained severe timeouts / MPDU retx.
+            // - On clean `ba_links == 3` polls with low retx, probe at most one link up at a time
+            //   so probe attribution stays unambiguous.
             let caps = [self.max_mcs(0, true), self.max_mcs(1, true)];
             let unforced = [
                 self.resolved_force_mcs(&sta_key, 0).is_none(),
@@ -1988,10 +2098,29 @@ impl Wifi8AccessPoint {
             ];
             let mut changed = false;
             if let Some(win) = self.ba_tx_window.get_mut(&(sta_key, 0)) {
-                // !HEURISTIC!: `timeouts`/`ba_rx` are summed across both links, so in deep NLOS
-                // Link 0's baseline timeout share (~25-45%) must not block or falsely revert Link 1.
-                // Link 1's hardware `ba_links & 2` bit directly reports secondary-link reception.
-                let high_to_l0 = timeouts >= 3 && u64::from(timeouts) * 2 >= u64::from(ba_rx);
+                // !HEURISTIC!: `timeouts`/`ba_rx` and `lost` are summed across both links, while
+                // `obs` carries per-link forwarded Compressed BlockAck `(frames, acked_mpdus)` counts
+                // (immune to ingress UDP ring drops). Compare upward probes against the pre-probe
+                // baseline so Link 1 climbs cleanly to its true NLOS ceiling (e.g., MCS 9) yet
+                // immediately reverts over-rate probes (MCS 10..13) when timeouts or retx jump.
+                let ba_acked = (obs[0].1 as usize).saturating_add(obs[1].1 as usize);
+                let eff_acked = ba_acked.max(acked);
+                let total_mpdus = eff_acked.saturating_add(lost);
+                let to_permille = if ba_rx > 0 {
+                    (u64::from(timeouts).saturating_mul(1000) / u64::from(ba_rx)).min(10_000) as u32
+                } else {
+                    10_000
+                };
+                let retx_permille = if total_mpdus > 0 {
+                    ((lost as u64).saturating_mul(1000) / (total_mpdus as u64)).min(1000) as u32
+                } else {
+                    0
+                };
+                let severe_retx = lost >= 32 && retx_permille >= 500;
+                let clean_retx_l0 = retx_permille <= 333;
+                let high_to_l0 = timeouts >= 3 && to_permille >= 500;
+                let severe_to = timeouts >= 6 && to_permille >= 1000;
+                let probe_base = self.dual_probe_base.get(&sta_key).copied();
                 let mut reverted = false;
                 for lid in 0..2u8 {
                     let i = usize::from(lid);
@@ -1999,18 +2128,34 @@ impl Wifi8AccessPoint {
                         continue;
                     }
                     let cur = win.get_mcs(lid, caps[i]);
-                    let bad = (ba_links & (1 << lid)) == 0 || (lid == 0 && high_to_l0);
+                    let regressed = probe_base.is_some_and(|(b_to, b_retx, b_bas)| {
+                        (timeouts >= 4 && to_permille > b_to.saturating_add(120))
+                            || (lost >= 16 && retx_permille > b_retx.saturating_add(100))
+                            || (has_obs && b_bas >= 6 && obs[i].0.saturating_mul(2) < b_bas)
+                    });
+                    let bad = (ba_links & (1 << lid)) == 0
+                        || regressed
+                        || (lid == 0 && (high_to_l0 || severe_retx));
                     if win.ls(lid).is_some_and(|ls| ls.probing)
                         && bad
                         && win.ls_mut(lid).revert_dual_probe(cur)
                     {
+                        self.dual_probe_base.remove(&sta_key);
                         changed = true;
                         reverted = true;
                     }
                 }
                 if !reverted {
-                    let clean_l0 = ba_links == 3 && ba_rx >= 10 && u64::from(timeouts) * 3 <= u64::from(ba_rx);
-                    let clean_l1 = ba_links == 3 && ba_rx >= 10;
+                    let clean_l0 = ba_links == 3
+                        && ba_rx >= 10
+                        && clean_retx_l0
+                        && to_permille <= 333;
+                    // !HEURISTIC!: do not gate Link 1 upward probing on Link 0's NLOS retx floor;
+                    // require active Link 1 BA delivery (`obs[1].0 >= 8`) and rely on `dual_probe_base`
+                    // regression detection to revert over-rate Link 1 probes immediately.
+                    let clean_l1 = ba_links == 3
+                        && ba_rx >= 10
+                        && (!has_obs || obs[1].0 >= 8);
                     if clean_l0 || clean_l1 {
                         // !HEURISTIC!: confirm active probes and probe at most one link upward per poll.
                         let any_probing = (0..2u8).any(|l| win.ls(l).is_some_and(|ls| ls.probing));
@@ -2021,27 +2166,65 @@ impl Wifi8AccessPoint {
                                 continue;
                             }
                             let cur = win.get_mcs(lid, caps[i]);
+                            let was_probing = win.ls(lid).is_some_and(|ls| ls.probing);
                             let allow = !probed && unforced[i] && awake[i];
                             if win.ls_mut(lid).note_dual_healthy(cur, caps[i], allow) {
+                                self.dual_probe_base.insert(sta_key, (to_permille, retx_permille, obs[i].0));
                                 changed = true;
                                 probed = true;
+                            } else if was_probing {
+                                self.dual_probe_base.remove(&sta_key);
                             }
                         }
-                    } else if (ba_links & 2) != 0 {
-                        win.ls_mut(1).reset_silence();
-                    } else if (ba_links & 1) != 0
-                        && unforced[1]
-                        && awake[1]
-                        && timeouts >= 3
-                        && u64::from(timeouts) * 4 >= u64::from(ba_rx)
-                    {
-                        // !HEURISTIC!: 3 consecutive 100 ms polls (300 ms > 102.4 ms Beacon TIM wake)
-                        // with >=3 timeouts and >=20% timeout share while Link 0 gets BAs and awake
-                        // Link 1 gets none indicates an undecodable Link 1 MCS (not autonomous Doze).
-                        let cur = win.get_mcs(1, caps[1]);
-                        win.ls_mut(1).note_silence(cur, 1);
-                        if win.peek_mcs(1, caps[1]) != cur {
-                            changed = true;
+                    } else if ba_links == 3 && (severe_to || severe_retx) {
+                        // !HEURISTIC!: across asymmetric 80+20 MHz links, raw `obs[1].0 < obs[0].0`
+                        // is normal even at 0% Link 1 loss; only blame Link 1 when it is nearly silent
+                        // (`<= 2` BAs vs `>= 10` on Link 0), never on Link 0's NLOS retx floor.
+                        let l0_starved = has_obs && obs[0].0 <= 2 && obs[1].0 >= 10;
+                        let l1_starved = has_obs && obs[1].0 <= 2 && obs[0].0 >= 10;
+                        let target = if l0_starved {
+                            (unforced[0] && awake[0] && win.get_mcs(0, caps[0]) > 0).then_some(0u8)
+                        } else if l1_starved {
+                            (unforced[1] && awake[1] && win.get_mcs(1, caps[1]) > 0).then_some(1u8)
+                        } else if severe_to
+                            && (!has_obs || obs[0].0 < 10)
+                            && unforced[0]
+                            && awake[0]
+                            && win.get_mcs(0, caps[0]) > 0
+                        {
+                            Some(0u8)
+                        } else {
+                            None
+                        };
+                        if let Some(lid) = target {
+                            let i = usize::from(lid);
+                            let cur = win.get_mcs(lid, caps[i]);
+                            win.ls_mut(lid).note_silence(cur, 1);
+                            if win.peek_mcs(lid, caps[i]) != cur {
+                                changed = true;
+                            }
+                        }
+                    } else {
+                        for lid in 0..2u8 {
+                            let i = usize::from(lid);
+                            let peer_mask = 1u8 << (1 - lid);
+                            if (ba_links & (1 << lid)) != 0 {
+                                win.ls_mut(lid).reset_silence();
+                            } else if (ba_links & peer_mask) != 0
+                                && unforced[i]
+                                && awake[i]
+                                && timeouts >= 3
+                                && u64::from(timeouts) * 4 >= u64::from(ba_rx)
+                            {
+                                // !HEURISTIC!: 3 consecutive 100 ms polls (300 ms > 102.4 ms Beacon TIM)
+                                // with >=3 timeouts and >=20% timeout share while the partner link gets BAs
+                                // and this awake link gets none indicates an undecodable MCS on `lid`.
+                                let cur = win.get_mcs(lid, caps[i]);
+                                win.ls_mut(lid).note_silence(cur, 1);
+                                if win.peek_mcs(lid, caps[i]) != cur {
+                                    changed = true;
+                                }
+                            }
                         }
                     }
                 }
@@ -2051,6 +2234,9 @@ impl Wifi8AccessPoint {
             }
         }
         if let Some(s) = out.rate {
+            self.pl_ba_obs.remove(&(s.sta_key, 0));
+            self.pl_ba_obs.remove(&(s.sta_key, 1));
+            self.dual_probe_base.remove(&s.sta_key);
             // The armed slot's delivery feeds the station's one rate controller (TID 0, link 0).
             // Run ARF before BA-stall eviction so a failed upward MCS probe steps back down in-place.
             let cap = self.max_mcs(0, true);
@@ -2096,6 +2282,9 @@ impl Wifi8AccessPoint {
             }
         }
         if let Some((sta_key, next_sn)) = out.flushed {
+            self.pl_ba_obs.remove(&(sta_key, 0));
+            self.pl_ba_obs.remove(&(sta_key, 1));
+            self.dual_probe_base.remove(&sta_key);
             let next_sn = next_sn & 0xFFF;
             self.qos_seq.insert((sta_key, 0), next_sn);
             // PL consumed unseen UL sequence numbers while owning this station: re-anchor every
@@ -3858,7 +4047,25 @@ impl Wifi8AccessPoint {
                 if ba_type == 2 {
                     let key = if self.ba_tx_window.contains_key(&(ta_key, tid)) { (ta_key, tid) } else { (ta, tid) };
                     // The PL already processed this copy. FLUSH_STA hands the window back.
-                    if tid == 0 && self.fastpath.is_sta_slot_busy(&key.0) { return; }
+                    // Record per-link BA counts, RSSI, and liveness before returning so dual-link
+                    // rate adaptation and sleep-mark clearing stay accurate on both links.
+                    if tid == 0 && self.fastpath.is_sta_slot_busy(&key.0) {
+                        let acked: u32 = bitmap_slice.iter().map(|b| b.count_ones()).sum();
+                        let e = self.pl_ba_obs.entry((key.0, link_id)).or_insert((0, 0));
+                        e.0 = e.0.saturating_add(1);
+                        e.1 = e.1.saturating_add(acked);
+                        self.sta_link_last_rx_ns.insert((key.0, link_id), now);
+                        *self.sta_link_auth_rx.entry((key.0, link_id)).or_insert(0) += 1;
+                        self.sta_link_tx_fail_streak.insert((key.0, link_id), 0);
+                        self.record_sta_rssi(key.0, link_id, rx_word1);
+                        // !HEURISTIC!: 20 ms guard prevents an in-flight pre-PM=1 BA from clearing a fresh sleep mark.
+                        if self.ps_sleeping_links.get(&(key.0, link_id)).is_some_and(|&t0| {
+                            t0 == 0 || now.saturating_sub(t0) >= 20_000_000
+                        }) {
+                            self.ps_sleeping_links.remove(&(key.0, link_id));
+                        }
+                        return;
+                    }
                     let max_m = self.max_mcs(link_id, true);
                     let is_mlo = self.sec.stas.get(&key.0).map(|s| s.is_mlo).unwrap_or(false);
                     let allow_fb = self.eht_nonht_auto_fallback && !is_mlo;
@@ -5975,8 +6182,8 @@ impl Wifi8AccessPoint {
             self.fastpath.flush_all_stas(hal);
         } else if new_mlo_policy.is_some() || new_link_enabled[1].is_some() {
             for slot in 0..FP_MAX_STA_SLOTS {
-                if let Some(ent) = self.fastpath.sta_slots[slot].as_ref().filter(|e| !e.flushing) {
-                    self.sync_fastpath_link1(hal, ent.sta_key, slot as u8);
+                if let Some(sta_key) = self.fastpath.sta_slots[slot].as_ref().filter(|e| !e.flushing).map(|e| e.sta_key) {
+                    self.sync_fastpath_sta_rate(hal, sta_key);
                 }
             }
         }
@@ -7026,6 +7233,91 @@ mod tests {
         assert!(tim_has_aid7(&ap.build_beacon(0)), "post-flush SW Link-1 DL must still wake sleeping Link 0 via TIM");
         ap.virtual_clock_ns = Some(4_000_000_000);
         assert!(!tim_has_aid7(&ap.build_beacon(0)), "idle sleeping Link 0 must return to TIM=0");
+    }
+
+    #[test]
+    fn dual_str_non_hol_agg_cap_probe_regression_and_ps_grace() {
+        let mut cfg = RouterConfig::default();
+        cfg.security.mode = "open".into();
+        cfg.radios.link1.enabled = true;
+        cfg.mlo.mlo_mode = "stripe".into();
+        cfg.mlo.max_ampdu_bytes = 395_264;
+        cfg.mlo.hw_fastpath_offload = true;
+        cfg.network.wan_port = "100g".into();
+        let ap_mac = parse_mac("02:53:44:58:01:08").unwrap();
+        let mut hal = MockHal { fastpath_v11: true, ..MockHal::default() };
+        let mut ap = Wifi8AccessPoint::from_config(&cfg, ap_mac, true).unwrap();
+        ap.fastpath.cap_fastpath_v11 = true;
+        ap.fastpath.cap_psdu_64k = true;
+        ap.fastpath.cap_long_ampdu = Some(true);
+        ap.fastpath.cap_ampdu_256 = Some(true);
+        ap.fastpath.cap_ba_wait_longest = Some(true);
+        ap.fastpath.cap_rx_verified = Some(true);
+        ap.fastpath.cap_per_slot_counters = Some(true);
+        ap.fastpath.set_wan(ap_mac, [10, 100, 0, 2], 24, [0xaa; 6], [10, 100, 0, 1]);
+
+        let sta = parse_mac("aa:bb:cc:dd:ee:44").unwrap();
+        let sta_l1 = parse_mac("aa:bb:cc:dd:ee:45").unwrap();
+        ap.stations.insert(sta, 5);
+        ap.sta_eht_gi.insert(sta, 3);
+        ap.station_links.insert(sta, HashSet::from([0, 1]));
+        ap.sta_link_macs.insert(sta, HashMap::from([(0, sta), (1, sta_l1)]));
+        ap.ba_tx_window.insert((sta, 0), BlockAckTxWindow::new(sta, 0, 256, 0, 0, false, 4));
+        ap.ba_tx_window.get_mut(&(sta, 0)).unwrap().ls_mut(0).mcs = Some(4);
+        ap.ba_tx_window.get_mut(&(sta, 0)).unwrap().ls_mut(1).mcs = Some(9);
+
+        // 1. Dual-link STR caps Link 0 aggregate below single-link 142 KB to avoid 64 KiB FIFO HoL blocking,
+        //    while single-link Link0 preserves the full airtime-bounded aggregate.
+        let str_lim = ap.fastpath_agg_limits(&sta, 0, BW_80MHZ, 4, 3);
+        assert!(str_lim.bytes <= 65_536 && str_lim.bytes >= 55_000, "unexpected STR L0 cap: {}", str_lim.bytes);
+        ap.mlo_policy = MloPolicy::Link0;
+        let single_lim = ap.fastpath_agg_limits(&sta, 0, BW_80MHZ, 4, 3);
+        assert!(single_lim.bytes > 120_000, "single-link L0 must keep full long A-MPDU: {}", single_lim.bytes);
+        ap.mlo_policy = MloPolicy::Stripe;
+
+        // 2. Arm dual-link slot and verify Link-1 500 ms PM=1 grace + both-link 250 ms PM=1 grace.
+        ap.virtual_clock_ns = Some(2_000_000_000);
+        let slot = ap.try_enable_fastpath_sta(&mut hal, sta).unwrap();
+        let l1_cmd = ap.fastpath_template(&hal, sta, 1);
+        assert!(ap.fastpath.set_link1(&mut hal, slot, l1_cmd, false));
+        let conn = crate::mac::fastpath::FpConn {
+            proto: 17, lan_ip: [192, 168, 88, 50], wan_ip: [10, 100, 0, 2],
+            rem_ip: [10, 100, 0, 1], lan_port: 50000, wan_port: 50000, rem_port: 5201,
+        };
+        assert!(ap.fastpath.install_flow(&mut hal, conn, slot, 2_000_000_000).is_some());
+        ap.ps_sleeping_links.insert((sta, 0), 2_000_000_000);
+        ap.ps_sleeping_links.insert((sta, 1), 2_000_000_000);
+        assert!(ap.fastpath_keep_armed(&sta, 2_150_000_000), "brief both-link PM=1 (<250 ms) keeps active slot armed");
+        assert!(!ap.fastpath_keep_armed(&sta, 2_300_000_000), "sustained both-link PM=1 (>=250 ms) flushes slot");
+
+        // 3. Dual-link Link 1 upward probe into over-rate MCS 10 reverts immediately when timeouts/retx jump.
+        ap.ps_sleeping_links.clear();
+        ap.tx_mcs_l1 = Some(13);
+        ap.on_fastpath_stat(&mut hal, FpStatReply {
+            sta_slot: slot, sta_en: true, ba_links: 3, dl_ba_rx_cnt: 50, dl_ba_timeout_cnt: 5,
+            dl_offload_pkts: 1000, dl_mpdu_retx_cnt: 100, ..Default::default()
+        });
+        // Lock L0 backoff high so L1 is the next link to probe upward (9 -> 10).
+        ap.ba_tx_window.get_mut(&(sta, 0)).unwrap().ls_mut(0).mcs_backoff[5] = 64;
+        for k in 1..=2u32 {
+            ap.pl_ba_obs.insert((sta, 0), (30, 900));
+            ap.pl_ba_obs.insert((sta, 1), (30, 600));
+            ap.on_fastpath_stat(&mut hal, FpStatReply {
+                sta_slot: slot, sta_en: true, ba_links: 3,
+                dl_ba_rx_cnt: 50 + 60 * k, dl_ba_timeout_cnt: 5 + 6 * k,
+                dl_offload_pkts: 1000 + 1500 * k, dl_mpdu_retx_cnt: 100 + 150 * k, ..Default::default()
+            });
+        }
+        assert_eq!(ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(1, 13), 10);
+        // Next poll at MCS 10 jumps timeouts from 10% -> 40% -> immediate revert 10 -> 9!
+        ap.pl_ba_obs.insert((sta, 0), (30, 900));
+        ap.pl_ba_obs.insert((sta, 1), (10, 150));
+        ap.on_fastpath_stat(&mut hal, FpStatReply {
+            sta_slot: slot, sta_en: true, ba_links: 3,
+            dl_ba_rx_cnt: 210, dl_ba_timeout_cnt: 33,
+            dl_offload_pkts: 5000, dl_mpdu_retx_cnt: 900, ..Default::default()
+        });
+        assert_eq!(ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(1, 13), 9);
     }
 }
 
