@@ -418,11 +418,14 @@ fn run_router(
     eprintln!("[swifi] bitstream sha256 {}: {} operating-set rows (radio {}); revision-2 blocks in its address map: {rev2_blocks}", facts.sha256, facts.operating_set.rows.len(), facts.operating_set.radio_tip);
     let rfdc_diag = if !skip_rfdc {
         let rfdc = RfdcController::new(bitstream.clone());
+        // Always calibrate both RFDC tiles at boot so runtime-enabling Link 1 later
+        // already has its configured NCO, DAC VOP (40.5 mA), QMC gain, and ADC DSA;
+        // PL TX/RX gating still honors `cfg.radios.link1.enabled` below.
         rfdc.boot_rfdc(
             cfg.radios.link0.channel,
             cfg.radios.link0.bw_mhz,
             link1,
-            cfg.radios.link1.enabled,
+            true,
             clock_source,
             vop_l0,
             vop_l1,

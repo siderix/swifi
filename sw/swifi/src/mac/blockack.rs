@@ -313,6 +313,36 @@ impl BlockAckTxWindow {
         self.link_state.get(&link_id)
     }
 
+    /// Snapshot/restore learned per-link ARF state across an in-place ADDBA restart (e.g.,
+    /// BA-stall recovery) so previously failed high MCS indices are not re-probed immediately.
+    pub fn snapshot_arf(&self) -> Vec<(u8, LinkBaState)> {
+        self.link_state
+            .iter()
+            .map(|(&lid, old)| {
+                let mut s = LinkBaState::default();
+                s.mcs = old.mcs;
+                s.windows = old.windows;
+                s.entered_at = old.entered_at;
+                s.delivery = old.delivery;
+                s.mcs_backoff = old.mcs_backoff;
+                s.ever_acked = old.ever_acked;
+                (lid, s)
+            })
+            .collect()
+    }
+
+    pub fn restore_arf(&mut self, saved: &[(u8, LinkBaState)]) {
+        for (lid, old) in saved {
+            let dst = self.ls_mut(*lid);
+            dst.mcs = old.mcs;
+            dst.windows = old.windows;
+            dst.entered_at = old.entered_at;
+            dst.delivery = old.delivery;
+            dst.mcs_backoff = old.mcs_backoff;
+            dst.ever_acked = old.ever_acked;
+        }
+    }
+
     pub fn get_mcs(&mut self, link_id: u8, max_mcs: u8) -> u8 {
         let ls = self.ls_mut(link_id);
         if ls.mcs.is_some_and(|m| m > max_mcs) {

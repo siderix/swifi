@@ -203,6 +203,7 @@ impl FpStaEntry {
 #[derive(Clone, Copy, Debug)]
 pub struct FpRateSample {
     pub sta_key: [u8; 6],
+    pub link_id: u8,
     pub ctrl: Wifi8Ctrl,
     pub acked: usize,
     pub lost: usize,
@@ -279,6 +280,8 @@ pub struct FastpathManager {
     pub cap_ampdu_256: Option<bool>,
     /// `FP_STAT_CAP_MLO_DUP` (`None` before the first reply): PL supports UHR-DUP via `SET_LINK1`.
     pub cap_mlo_dup: Option<bool>,
+    /// ABI rev >= 3 hardware supports Link 1 (`SET_STA` `link_id=1` and `SET_LINK1`).
+    pub cap_link1: bool,
     /// The fabric's own limit on a slot's aggregate (`FP_AGG_MAX_ABI_REV1` on ABI rev 1).
     pub agg_limit: Option<usize>,
     /// The slots' aggregation wait in us (`FP_AGG_WAIT_US`, or `FP_AGG_WAIT_US_ABI_REV1`).
@@ -322,6 +325,7 @@ impl FastpathManager {
             cap_long_ampdu: None,
             cap_ampdu_256: None,
             cap_mlo_dup: None,
+            cap_link1: false,
             agg_limit: None,
             agg_wait_us: FP_AGG_WAIT_US_ABI_REV1,
             wan_mac: [0; 6],
@@ -547,8 +551,30 @@ impl FastpathManager {
         }
     }
 
+    /// True when `sta_key` has at least one TCP flow and NO actively hit or pending UDP flow
+    /// (so `iperf3` UDP runs carrying an idle TCP control socket retain full uncapped UDP A-MPDU
+    /// airtime, while TCP flows immediately regain the AQL cap once a prior UDP flow goes idle).
+    pub fn slot_tcp_only(&self, sta_key: &[u8; 6]) -> bool {
+        let mut has_tcp = false;
+        let mut has_udp = false;
+        if let Some(slot) = self.sta_slot(sta_key) {
+            for f in self.flows.iter().flatten().filter(|f| f.sta_slot == slot) {
+                has_tcp |= f.conn.proto == 6;
+                has_udp |= f.conn.proto == 17 && f.idle_polls == 0;
+            }
+        }
+        for (c, s, _) in &self.pending {
+            if s == sta_key {
+                has_tcp |= c.proto == 6;
+                has_udp |= c.proto == 17;
+            }
+        }
+        has_tcp && !has_udp
+    }
+
     /// Install `sta`'s waiting connections into its slot; drops those that waited too long.
-    pub fn install_pending(&mut self, hal: &mut dyn RadioHal, sta: &[u8; 6], now: u64) {
+    /// Returns `true` if at least one connection was installed.
+    pub fn install_pending(&mut self, hal: &mut dyn RadioHal, sta: &[u8; 6], now: u64) -> bool {
         let Some(slot) = self.sta_slot(sta) else {
             let (old, keep): (Vec<_>, Vec<_>) = std::mem::take(&mut self.pending)
                 .into_iter()
@@ -557,15 +583,19 @@ impl FastpathManager {
             for (c, ..) in old {
                 self.refuse("tid0_busy", Some(&c));
             }
-            return;
+            return false;
         };
         let (mine, keep): (Vec<_>, Vec<_>) = std::mem::take(&mut self.pending).into_iter().partition(|p| &p.1 == sta);
         self.pending = keep;
+        let mut installed = false;
         for (c, ..) in mine {
-            if self.install_flow(hal, c, slot, now).is_none() {
+            if self.install_flow(hal, c, slot, now).is_some() {
+                installed = true;
+            } else {
                 self.refuse("table_full", Some(&c));
             }
         }
+        installed
     }
 
     /// Stations whose slot carries no connection any more (their `TID 0` goes back to software).
@@ -583,6 +613,7 @@ impl FastpathManager {
     pub fn forget_sta(&mut self, sta_key: &[u8; 6]) {
         self.pending.retain(|p| &p.1 != sta_key);
         self.lan_heads.retain(|e| &e.2 != sta_key);
+        self.ba_stall_hold.remove(sta_key);
     }
 
     /// What is left of the hold after this station's last recovery (`FP_BA_STALL_HOLD_NS`).
@@ -938,7 +969,7 @@ impl FastpathManager {
                     .saturating_sub(drops as usize + usize::from(stat.outstanding()));
                 if ent.link1.is_none() {
                     out.rate = Some(FpRateSample {
-                        sta_key: ent.sta_key, ctrl: ent.last_rate.ctrl(), acked, lost,
+                        sta_key: ent.sta_key, link_id: ent.link_id, ctrl: ent.last_rate.ctrl(), acked, lost,
                         timeouts, ba_rx, bursts, bytes,
                     });
                 } else if stat.sta_en {
