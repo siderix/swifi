@@ -176,7 +176,7 @@ pub struct FpStaEntry {
     traffic: FpTraffic,
     /// Block Ack expiries since the last Block Ack progress, and when that progress was seen (`None` until
     /// the next enabled reply sets the base).
-    ba_timeouts: u64,
+    pub(super) ba_timeouts: u64,
     ba_progress_ns: Option<u64>,
     /// A watchdog flush needs a new ADDBA at the returned sequence number.
     recover_ba: bool,
@@ -185,6 +185,18 @@ pub struct FpStaEntry {
     /// Previous MCS before an upward ARF probe on this slot; a probe-induced timeout burst
     /// steps back down cleanly without tripping BA-stall eviction.
     probe_from_mcs: Option<u8>,
+}
+
+impl FpStaEntry {
+    #[inline]
+    pub fn has_link1(&self) -> bool {
+        self.link1.is_some()
+    }
+
+    #[inline]
+    pub fn link1_is_dup(&self) -> bool {
+        self.link1.is_some_and(|w| (w[0] & crate::phy_abi::abi::FP_LINK1_DUP) != 0)
+    }
 }
 
 /// DL delivery of one armed slot between two stat replies, at the MCS the slot was set to.
@@ -218,6 +230,8 @@ pub struct FpStatOutcome {
     /// `FLUSH_STA` completed: the station and the SN to resume software `TID 0` from.
     pub flushed: Option<([u8; 6], u16)>,
     pub rate: Option<FpRateSample>,
+    /// Dual-link STR (non-DUP) per-poll silence telemetry: `(sta_key, ba_links, timeouts, ba_rx)`.
+    pub dual_silence: Option<([u8; 6], u8, u32, u32)>,
     pub traffic_delta: Option<FpTrafficDelta>,
     pub stalled: Option<[u8; 6]>,
     pub restart_ba: bool,
@@ -252,6 +266,8 @@ pub struct FastpathManager {
     pub cap_long_ampdu: Option<bool>,
     /// `FP_STAT_CAP_AMPDU_256` (`None` before the first reply).
     pub cap_ampdu_256: Option<bool>,
+    /// `FP_STAT_CAP_MLO_DUP` (`None` before the first reply): PL supports UHR-DUP via `SET_LINK1`.
+    pub cap_mlo_dup: Option<bool>,
     /// The fabric's own limit on a slot's aggregate (`FP_AGG_MAX_ABI_REV1` on ABI rev 1).
     pub agg_limit: Option<usize>,
     /// The slots' aggregation wait in us (`FP_AGG_WAIT_US`, or `FP_AGG_WAIT_US_ABI_REV1`).
@@ -294,6 +310,7 @@ impl FastpathManager {
             cap_ba_wait_longest: None,
             cap_long_ampdu: None,
             cap_ampdu_256: None,
+            cap_mlo_dup: None,
             agg_limit: None,
             agg_wait_us: FP_AGG_WAIT_US_ABI_REV1,
             wan_mac: [0; 6],
@@ -637,11 +654,19 @@ impl FastpathManager {
     }
 
     /// SET_STA always starts in single-link mode. Track only successfully installed extensions.
-    pub(super) fn set_link1(&mut self, hal: &mut dyn RadioHal, slot: u8, cmd: Option<FpSetStaCmd>) -> bool {
+    pub(super) fn set_link1(&mut self, hal: &mut dyn RadioHal, slot: u8, cmd: Option<FpSetStaCmd>, dup: bool) -> bool {
         let ent = self.sta_slots[usize::from(slot)].as_mut().unwrap();
-        let words = cmd.map(|c| c.link1_words());
+        let was_dup = ent.link1.is_some_and(|w| (w[0] & crate::phy_abi::abi::FP_LINK1_DUP) != 0);
+        let words = cmd.map(|c| c.link1_words(dup));
         if ent.link1 == words {
             return false;
+        }
+        // Leaving PL UHR-DUP while dual-link bursts are in flight can strand mixed
+        // B0/LINK1 slot masks; flush cleanly so the STA re-arms in the new mode.
+        if was_dup && !(dup && words.is_some()) {
+            let sta = ent.sta_key;
+            self.flush_sta(hal, &sta);
+            return true;
         }
         let hdr = fp_cmd_word0(FP_OP_SET_LINK1, slot, false);
         if hal.send_fastpath_cmd(hdr, &words.unwrap_or_default()).is_err() {
@@ -843,6 +868,7 @@ impl FastpathManager {
         self.cap_ba_wait_longest = Some(stat.cap_ba_wait_longest);
         self.cap_long_ampdu = Some(stat.cap_long_ampdu);
         self.cap_ampdu_256 = Some(stat.cap_ampdu_256);
+        self.cap_mlo_dup = Some(stat.cap_mlo_dup);
         if stat.flushed {
             if !self.sta_slots[slot].as_ref().is_some_and(|e| e.flushing) {
                 return out; // late reply to a repeated FLUSH_STA: the slot is free or reused
@@ -890,7 +916,8 @@ impl FastpathManager {
                     ul_bytes,
                 });
             }
-            // Aggregate retry totals cannot train either link's individual rate controller.
+            // Aggregate retry totals cannot train either link's individual rate controller,
+            // but per-link `ba_links` directly identifies a silent link in non-DUP dual-link STR.
             if ent.link1.is_none() && (timeouts > 0 || ba_rx > 0) {
                 // !HEURISTIC!: PL reports the outstanding SN span, not a BA popcount.
                 // Credit its net retirement only on BA progress. Subtract both ingress
@@ -901,6 +928,8 @@ impl FastpathManager {
                     sta_key: ent.sta_key, ctrl: ent.last_rate.ctrl(), acked, lost,
                     timeouts, ba_rx, bursts, bytes,
                 });
+            } else if ent.has_link1() && !ent.link1_is_dup() && stat.sta_en && (timeouts > 0 || ba_rx > 0) {
+                out.dual_silence = Some((ent.sta_key, stat.ba_links, timeouts, ba_rx));
             }
             // Block Ack watchdog: expiries pile up while no Block Ack arrives. A reply without either keeps
             // the count; Block Ack progress, a disabled slot or the first reply restarts it. Both the rate

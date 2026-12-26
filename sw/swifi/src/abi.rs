@@ -1174,7 +1174,10 @@ pub const FP_STAT_CAP_PER_SLOT_COUNTERS: u32 = 1 << 18;
 /// (the fast path's own definition). Without it, 0 means 2 ms and the field holds at most
 /// 255 x 16 us.
 pub const FP_STAT_CAP_BA_WAIT_LONGEST: u32 = 1 << 17;
-pub use phy2::{FP_MAX_AGG_MPDUS, FP_MAX_AMPDU_BYTES, FP_MIN_AGG_BYTES, FP_STAT_CAP_AMPDU_256, FP_STAT_CAP_LONG_AMPDU};
+pub use phy2::{
+    FP_LINK1_DUP, FP_MAX_AGG_MPDUS, FP_MAX_AMPDU_BYTES, FP_MIN_AGG_BYTES, FP_STAT_CAP_AMPDU_256,
+    FP_STAT_CAP_LONG_AMPDU, FP_STAT_CAP_MLO_DUP,
+};
 pub const FP_OP_SET_STA: u8 = 1;
 pub const FP_OP_SET_STA_RATE: u8 = 2;
 pub const FP_OP_FLUSH_STA: u8 = 3;
@@ -1566,9 +1569,10 @@ pub struct FpSetStaCmd {
 
 impl FpSetStaCmd {
     /// Rev 3 uses exactly the SET_STA prefix, with no sequence reset or station-wide fields.
-    pub fn link1_words(&self) -> [u32; 8] {
+    /// When `dup` is true, sets [`FP_LINK1_DUP`] (bit 1) for zero-CPU PL UHR-DUP duplication.
+    pub fn link1_words(&self, dup: bool) -> [u32; 8] {
         let mut words: [u32; 8] = self.pack().1[..8].try_into().unwrap();
-        words[0] &= 1;
+        words[0] = (words[0] & 1) | if dup && (words[0] & 1) != 0 { FP_LINK1_DUP } else { 0 };
         words[1] &= 0xff00_ffff;
         words
     }
@@ -1773,6 +1777,8 @@ pub struct FpStatReply {
     pub cap_long_ampdu: bool,
     /// `FP_STAT_CAP_AMPDU_256`.
     pub cap_ampdu_256: bool,
+    /// `FP_STAT_CAP_MLO_DUP`: `FP_OP_SET_LINK1` honors [`FP_LINK1_DUP`] (PL UHR-DUP).
+    pub cap_mlo_dup: bool,
     pub sta_slot: u8,
     pub sta_en: bool,
     pub flushed: bool,
@@ -1809,7 +1815,8 @@ impl FpStatReply {
             | if self.cap_per_slot_counters { FP_STAT_CAP_PER_SLOT_COUNTERS } else { 0 }
             | if self.cap_ba_wait_longest { FP_STAT_CAP_BA_WAIT_LONGEST } else { 0 }
             | if self.cap_long_ampdu { FP_STAT_CAP_LONG_AMPDU } else { 0 }
-            | if self.cap_ampdu_256 { FP_STAT_CAP_AMPDU_256 } else { 0 };
+            | if self.cap_ampdu_256 { FP_STAT_CAP_AMPDU_256 } else { 0 }
+            | if self.cap_mlo_dup { FP_STAT_CAP_MLO_DUP } else { 0 };
         let w11 = u32::from(self.next_sn & 0xFFF) | (u32::from(self.win_start & 0xFFF) << 12);
         let words = [
             self.dl_offload_pkts,
@@ -1845,6 +1852,7 @@ impl FpStatReply {
             cap_ba_wait_longest: (word0 & FP_STAT_CAP_BA_WAIT_LONGEST) != 0,
             cap_long_ampdu: (word0 & FP_STAT_CAP_LONG_AMPDU) != 0,
             cap_ampdu_256: (word0 & FP_STAT_CAP_AMPDU_256) != 0,
+            cap_mlo_dup: (word0 & FP_STAT_CAP_MLO_DUP) != 0,
             sta_slot: ((word0 >> 8) & 0x3) as u8,
             sta_en: (word0 & 1) != 0,
             flushed: ((word0 >> 1) & 1) != 0,
@@ -2582,6 +2590,7 @@ mod tests {
             cap_ba_wait_longest: true,
             cap_long_ampdu: true,
             cap_ampdu_256: true,
+            cap_mlo_dup: true,
             sta_slot: 1,
             sta_en: false,
             flushed: true,

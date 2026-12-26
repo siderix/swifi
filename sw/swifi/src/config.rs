@@ -286,7 +286,7 @@ impl Default for RouterConfig {
                     allow_dfs: false,
                     bw_mhz: 80,
                     beacon_interval_ms: 102.4,
-                    max_eht_mcs: 7,
+                    max_eht_mcs: 13,
                     nominal_packet_padding_us: None,
                     nonht_arf_enabled: true,
                     nonht_rate_mbps: 24,
@@ -311,7 +311,7 @@ impl Default for RouterConfig {
                     allow_dfs: false,
                     bw_mhz: 20,
                     beacon_interval_ms: 102.4,
-                    max_eht_mcs: 3,
+                    max_eht_mcs: 13,
                     nominal_packet_padding_us: None,
                     nonht_arf_enabled: true,
                     nonht_rate_mbps: 24,
@@ -573,7 +573,8 @@ mod tests {
         assert_eq!(cfg.mlo.max_ampdu_bytes, 16384);
         assert!(cfg.mlo.csma_en);
         assert_eq!(cfg.mlo.csma_cw_exp, 2);
-        assert_eq!(cfg.radios.link0.max_eht_mcs, 7);
+        assert_eq!(cfg.radios.link0.max_eht_mcs, 13);
+        assert_eq!(cfg.radios.link1.max_eht_mcs, 13);
         assert_eq!(cfg.radios.link0.tx_qmc_gain, None); // auto (1.0)
         assert_eq!(cfg.radios.link1.tx_vop_ua, Some(40500));
         assert_eq!(cfg.mlo.mlo_mode, "steer");

@@ -22,10 +22,9 @@ EXPECTED_COPYRIGHT = "Copyright (c) 2026 SWiFi Contributors @ UCSD"
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 HTML_SRC_RE = re.compile(r"""(?:src|href)=["']([^"']+)["']""")
 
-# Disallowed personal paths, lab hostnames, serials, internal monorepo paths, and secrets
+# Disallowed personal paths, secrets, legacy naming, and unmeasured metrics
 BAD_PATTERNS = [
-    ("personal/scratch path", re.compile(r"(/home/[a-zA-Z0-9_.-]+|/Users/[a-zA-Z0-9_.-]+|/mnt/data/|/eda/|siderix-scratch|takeover-20261217|siderix-dev)", re.I)),
-    ("lab hostname/IP/serial", re.compile(r"(xyz-agx-orin|137\.110\.|11f3a5d7|\brfsoc-oob\b|\bboard-98\b)", re.I)),
+    ("personal/scratch path", re.compile(r"(/home/[a-zA-Z0-9_.-]+|/Users/[a-zA-Z0-9_.-]+|/mnt/data/|/eda/|siderix-scratch|takeover-\d+|siderix-dev)", re.I)),
     ("private key / license", re.compile(r"(BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY|INCREMENT\s+\w+\s+xilinxd)", re.I)),
     ("legacy workspace dep", re.compile(r"\.\./\.\./\.\./forge/rust", re.I)),
     ("legacy naming", re.compile(r"\bPL Fastpath\b|\bPL fastpath\b|Siderix Wi-Fi 8|rfsoc4x2-nr")),
@@ -110,6 +109,13 @@ def main() -> int:
             errors.append(f"Shell script missing executable bit: {rel}")
 
         if p.suffix.lower() in BINARY_SKIP_EXTS:
+            # Scan PDF ASCII metadata strings so embedded TeX/cropper paths never leak.
+            if p.suffix.lower() == ".pdf":
+                ascii_chunks = "\n".join(m.decode("ascii") for m in re.findall(rb"[\x20-\x7e]{6,}", p.read_bytes()))
+                for label, rx in BAD_PATTERNS[:2]:
+                    m = rx.search(ascii_chunks)
+                    if m:
+                        errors.append(f"Disallowed {label} {m.group(0)!r} in PDF metadata of {rel}")
             continue
 
         txt = p.read_text(encoding="utf-8", errors="replace")

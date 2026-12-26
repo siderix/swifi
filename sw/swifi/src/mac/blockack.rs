@@ -173,6 +173,44 @@ impl LinkBaState {
         self.entered_at = self.windows;
     }
 
+    pub(super) fn reset_silence(&mut self) {
+        self.silent_bursts = 0;
+    }
+
+    /// Revert an active dual-link upward probe on timeout spike (doubles `mcs_backoff`).
+    pub(super) fn revert_dual_probe(&mut self, cur: u8) -> bool {
+        if self.probing && cur > 0 {
+            self.clear_window();
+            self.windows += 1;
+            self.step_down(cur);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Record one clean dual-link PL poll (`ba_links == 3`, low timeout share). Confirms any
+    /// active probe; when `allow_probe` is true, steps up by 1 MCS once `mcs_backoff` elapses.
+    pub(super) fn note_dual_healthy(&mut self, cur: u8, max_mcs: u8, allow_probe: bool) -> bool {
+        self.silent_bursts = 0;
+        self.windows += 1;
+        let slot = usize::from(cur).min(15);
+        if std::mem::take(&mut self.probing) {
+            self.mcs_backoff[slot] /= 2;
+        }
+        if allow_probe && cur < max_mcs && eht_mcs_params(cur + 1).is_some() {
+            let up = usize::from(cur + 1).min(15);
+            let cooldown = u32::from(self.mcs_backoff[up].max(ARF_PROBE_COOLDOWN_MIN));
+            if self.windows.saturating_sub(self.entered_at) >= cooldown {
+                self.mcs = Some(cur + 1);
+                self.entered_at = self.windows;
+                self.probing = true;
+                return true;
+            }
+        }
+        false
+    }
+
     pub(super) fn note_silence(&mut self, cur: u8, bursts: u32) {
         // !HEURISTIC!: tolerate two lost control exchanges. Three unanswered
         // bursts close the window as a failed rate, even after earlier success.

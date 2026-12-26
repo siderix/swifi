@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) 2026 SWiFi Contributors @ UCSD -->
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -608,20 +610,21 @@ tr.clickable:hover td{background:var(--surf2)}
 
           <div class="card">
             <div class="card-hd">
-              <div><h3 class="card-title">Link 1 Radio (MLO Partner)</h3><div class="card-sub">Auto channel and DSSS are available on 2.4 GHz only.</div></div>
+              <div><h3 class="card-title">Link 1 Radio (MLO Partner)</h3><div class="card-sub">Select band matching your attached Link 1 RF front-end (2.4 GHz ISM or 5 GHz UNII; auto channel and DSSS are 2.4 GHz only).</div></div>
               <label class="switch"><input id="w-l1-en" type="checkbox" checked data-dirty="wifi"><span class="slider"></span></label>
             </div>
             <div class="grid g3">
               <div class="fld">
-                <label for="w-l1-band">Band</label>
+                <label for="w-l1-band">Band (RF Front-End)</label>
                 <select id="w-l1-band" data-dirty="wifi">
-                  <option value="2g4">2.4 GHz</option><option value="5g">5 GHz</option><option value="6g">6 GHz</option>
+                  <option value="2g4">2.4 GHz (ISM)</option><option value="5g">5 GHz (UNII)</option><option value="6g">6 GHz</option>
                 </select>
               </div>
               <div class="fld">
                 <label for="w-l1-ch">Primary Channel</label>
                 <input id="w-l1-ch" list="l1-channels" data-dirty="wifi" required>
                 <datalist id="l1-channels"><option value="auto"><option value="1"><option value="6"><option value="11"></datalist>
+                <datalist id="l1-channels-5g"><option value="36"><option value="44"><option value="149"><option value="157"></datalist>
               </div>
               <div class="fld">
                 <label for="w-l1-bw">Bandwidth</label>
@@ -841,15 +844,16 @@ tr.clickable:hover td{background:var(--surf2)}
           </div>
 
           <div class="card">
-            <div class="card-hd"><div><h3 class="card-title">Link 1 — RFDC &amp; PHY Tuning</h3><div class="card-sub">DAC_B / ADC_C (Tile 0) · 20/40/80 MHz MLO</div></div></div>
+            <div class="card-hd"><div><h3 class="card-title">Link 1 — RFDC &amp; PHY Tuning</h3><div class="card-sub">DAC_B / ADC_C (Tile 0) · Configurable 2.4 GHz / 5 GHz RF front-end (20/40/80 MHz MLO)</div></div></div>
             <div class="grid g2">
+              <div class="fld"><label for="rf-l1-band">Link 1 Band (RF Front-End)</label><select id="rf-l1-band" data-dirty="rf"><option value="2g4">2.4 GHz (ISM)</option><option value="5g">5 GHz (UNII)</option><option value="6g">6 GHz</option></select></div>
               <div class="fld"><label for="rf-l1-vop">DAC VOP (µA, 0..40500)</label><input id="rf-l1-vop" type="number" min="0" max="40500" step="500" data-dirty="rf"></div>
               <div class="fld"><label for="rf-l1-qmc">TX QMC Gain (0.0..2.0)</label><input id="rf-l1-qmc" type="number" min="0" max="2" step="0.05" data-dirty="rf"></div>
               <div class="fld"><label for="rf-l1-dsa">RX DSA Attenuation (dB)</label><input id="rf-l1-dsa" type="number" min="0" max="27" step="1" data-dirty="rf"></div>
               <div class="fld"><label for="rf-l1-cca">CCA Threshold</label><input id="rf-l1-cca" type="number" min="0" max="65535" step="256" data-dirty="rf"></div>
               <div class="fld"><label for="rf-l1-mcs">Max EHT/UHR MCS (0..13)</label><input id="rf-l1-mcs" type="number" min="0" max="13" data-dirty="rf"></div>
-              <div class="switch-row" style="align-self:end">
-                <div><div class="sw-t">802.11b DSSS RX</div><div class="sw-s">PL mlo_cfg[13]</div></div>
+              <div class="switch-row" style="grid-column:1/-1">
+                <div><div class="sw-t">802.11b DSSS RX</div><div class="sw-s">PL mlo_cfg[13] (2.4 GHz only)</div></div>
                 <label class="switch"><input id="rf-dsss" type="checkbox" data-dirty="rf"><span class="slider"></span></label>
               </div>
             </div>
@@ -870,7 +874,7 @@ tr.clickable:hover td{background:var(--surf2)}
             <div class="switch-row"><div><div class="sw-t">PL CSMA/CA &amp; NAV</div><div class="sw-s">mlo_cfg[15] backoff</div></div><label class="switch"><input id="rf-csma" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
             <div class="switch-row"><div><div class="sw-t">Co-SR OBSS-PD</div><div class="sw-s">6-bit BSS color reuse</div></div><label class="switch"><input id="rf-obss" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
             <div class="switch-row"><div><div class="sw-t">EHT STA-ID Tagging</div><div class="sw-s">11-bit AID in EHT-SIG</div></div><label class="switch"><input id="rf-staid" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
-            <div class="switch-row"><div><div class="sw-t">HW MLD Deduplication</div><div class="sw-s">32-entry sliding window</div></div><label class="switch"><input id="rf-dedup" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
+            <div class="switch-row"><div><div class="sw-t">HW MLD Deduplication</div><div class="sw-s">64-SN sliding window (32 contexts)</div></div><label class="switch"><input id="rf-dedup" type="checkbox" data-dirty="rf"><span class="slider"></span></label></div>
           </div>
         </div>
 
@@ -1828,18 +1832,35 @@ document.getElementById('btn-acs-scan').onclick = async () => {
 };
 
 /* ---------- Config Hydration & Sticky Unsaved Bar ---------- */
-function syncLink1Band() {
-  const low = document.getElementById('w-l1-band').value === '2g4';
+function syncLink1Band(srcId = 'w-l1-band') {
+  const src = document.getElementById(srcId);
+  const band = src ? src.value : '2g4';
+  const wBand = document.getElementById('w-l1-band');
+  const rBand = document.getElementById('rf-l1-band');
+  if (wBand && wBand.value !== band) wBand.value = band;
+  if (rBand && rBand.value !== band) rBand.value = band;
+  const low = band === '2g4';
   const bw = document.getElementById('w-l1-bw'), ch = document.getElementById('w-l1-ch');
-  if (low) bw.value = '20';
-  bw.disabled = low;
-  ch.type = low ? 'text' : 'number';
-  ch.setAttribute('list', low ? 'l1-channels' : '');
-  document.getElementById('rf-dsss').disabled = !low;
+  if (bw) {
+    bw.disabled = false;
+    const opt80 = bw.querySelector('option[value="80"]');
+    if (opt80) opt80.disabled = low;
+    if (low && bw.value === '80') bw.value = '20';
+  }
+  if (ch) {
+    ch.type = low ? 'text' : 'number';
+    ch.setAttribute('list', low ? 'l1-channels' : (band === '5g' ? 'l1-channels-5g' : ''));
+  }
+  const dsss = document.getElementById('rf-dsss');
+  if (dsss) dsss.disabled = !low;
 }
 document.getElementById('w-l1-band').addEventListener('change', () => {
-  syncLink1Band();
-  document.getElementById('w-l1-ch').value = document.getElementById('w-l1-bw').disabled ? 'auto' : '';
+  syncLink1Band('w-l1-band');
+  document.getElementById('w-l1-ch').value = document.getElementById('w-l1-band').value === '2g4' ? 'auto' : '149';
+});
+document.getElementById('rf-l1-band').addEventListener('change', () => {
+  syncLink1Band('rf-l1-band');
+  document.getElementById('w-l1-ch').value = document.getElementById('rf-l1-band').value === '2g4' ? 'auto' : '149';
 });
 
 function hydrateConfig(force = false) {
@@ -1866,7 +1887,8 @@ function hydrateConfig(force = false) {
 
   setV('rf-l0-vop', l0.tx_vop_ua ?? 40500); setV('rf-l0-qmc', l0.tx_qmc_gain ?? ''); setV('rf-l0-dsa', l0.rx_dsa_db ?? 0);
   setV('rf-l0-cca', l0.cca_threshold ?? 2048); setV('rf-l0-mcs', l0.max_eht_mcs); setV('rf-sifs', l0.sifs_us ?? 0.0);
-  setV('rf-l1-vop', l1.tx_vop_ua ?? 16000); setV('rf-l1-qmc', l1.tx_qmc_gain ?? 1.0); setV('rf-l1-dsa', l1.rx_dsa_db ?? 0);
+  setV('rf-l1-band', l1.band || '2g4');
+  setV('rf-l1-vop', l1.tx_vop_ua ?? 40500); setV('rf-l1-qmc', l1.tx_qmc_gain ?? ''); setV('rf-l1-dsa', l1.rx_dsa_db ?? 0);
   setV('rf-l1-cca', l1.cca_threshold ?? 4096); setV('rf-l1-mcs', l1.max_eht_mcs); setC('rf-dsss', l1.dsss_1m_rx_enabled !== false);
   setV('rf-ampdu', m.max_ampdu_bytes); setV('rf-bursts', m.max_inflight_bursts); setV('rf-color', m.bss_color); setV('rf-cw', m.csma_cw_exp);
   setC('rf-tdd', l0.tdd_switch !== false); setC('rf-csi', m.csi_en); setC('rf-csma', m.csma_en);
@@ -1964,14 +1986,24 @@ document.getElementById('btn-apply').onclick = async () => {
       sifs_us: Number(document.getElementById('rf-sifs').value),
       tdd_switch: document.getElementById('rf-tdd').checked
     });
-    Object.assign(patch.radios.link1, {
+    const l1Patch = {
+      band: document.getElementById('rf-l1-band').value,
       tx_vop_ua: Number(document.getElementById('rf-l1-vop').value),
-      tx_qmc_gain: Number(document.getElementById('rf-l1-qmc').value),
+      tx_qmc_gain: document.getElementById('rf-l1-qmc').value === '' ? null : Number(document.getElementById('rf-l1-qmc').value),
       rx_dsa_db: Number(document.getElementById('rf-l1-dsa').value),
       cca_threshold: Number(document.getElementById('rf-l1-cca').value),
-      max_eht_mcs: Number(document.getElementById('rf-l1-mcs').value),
-      dsss_1m_rx_enabled: document.getElementById('rf-dsss').checked
-    });
+      max_eht_mcs: Number(document.getElementById('rf-l1-mcs').value)
+    };
+    if (!document.getElementById('rf-dsss').disabled) {
+      l1Patch.dsss_1m_rx_enabled = document.getElementById('rf-dsss').checked;
+    }
+    Object.assign(patch.radios.link1, l1Patch);
+    if (!S.dirty.has('wifi') && patch.radios.link1.band !== (S.config?.radios?.link1?.band || '2g4')) {
+      const ch1Val = document.getElementById('w-l1-ch').value;
+      patch.radios.link1.bw_mhz = Number(document.getElementById('w-l1-bw').value);
+      patch.radios.link1.auto_channel = ch1Val === 'auto';
+      patch.radios.link1.channel = ch1Val === 'auto' ? 'auto' : Number(ch1Val);
+    }
     patch.mlo = Object.assign(patch.mlo || {}, {
       max_ampdu_bytes: Number(document.getElementById('rf-ampdu').value),
       max_inflight_bursts: Number(document.getElementById('rf-bursts').value),

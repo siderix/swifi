@@ -1145,6 +1145,8 @@ pub mod abi {
     pub const FP_CMD_NARROW_SHIFT: u32 = 16;
     pub const FP_STAT_CAP_LONG_AMPDU: u32 = 1 << 20;
     pub const FP_STAT_CAP_AMPDU_256: u32 = 1 << 21;
+    pub const FP_STAT_CAP_MLO_DUP: u32 = 1 << 22;
+    pub const FP_LINK1_DUP: u32 = 1 << 1;
     pub const FP_MAX_AGG_MPDUS: usize = 256;
     pub const FP_MIN_AGG_BYTES: usize = 1_600;
     pub const FP_MAX_AMPDU_BYTES: usize = FP_MAX_AGG_MPDUS * (1_536 + 8);

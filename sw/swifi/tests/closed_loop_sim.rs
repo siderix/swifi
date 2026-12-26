@@ -1780,6 +1780,7 @@ fn stripe_probes_an_unheard_primary_then_weights_successful_bursts() {
     let (mut ap, mut med) = make_open_ap(|c| {
         c.mlo.mlo_mode = "stripe".into();
         c.radios.link0.max_eht_mcs = 8;
+        c.radios.link1.max_eht_mcs = 3;
     });
     associate_eht_sta(&mut ap, &mut med, STA1_L0, Some((STA1_MLD, STA1_L1)), 0, true);
     ap.sta_link_last_rx_ns.remove(&(STA1_L0, 0));
@@ -3270,6 +3271,7 @@ fn operating_set_withholds_open_rows_from_caps_and_rate_control() {
     let (mut ap, mut med) = make_open_ap(|c| {
         c.mlo.mlo_mode = "link0".into();
         c.radios.link0.max_eht_mcs = 11;
+        c.radios.link1.max_eht_mcs = 3;
     });
     assert_eq!(ap.bw_mhz, 80);
     ap.op_set = Some(set);
@@ -4713,6 +4715,8 @@ fn arf_160_short_gi_host_and_fastpath() {
 #[test]
 fn fastpath_ceiling_raise_probes_one_step_and_silent_poll_reverts_it() {
     let (mut ap, mut med) = arm_ba_slots(0);
+    ap.apply_config_patch(&mut med, &serde_json::json!({"radios":{"link0":{"max_eht_mcs":7}}})).unwrap();
+    ap.sync_fastpath_sta_rate(&mut med, STA1_L0);
     ap.apply_config_patch(&mut med, &serde_json::json!({"radios":{"link0":{"max_eht_mcs":13}}})).unwrap();
     ap.sync_fastpath_sta_rate(&mut med, STA1_L0);
     let rate = |ap: &Wifi8AccessPoint| ap.fastpath.sta_slots[0].as_ref().unwrap().last_rate.ctrl().mcs();

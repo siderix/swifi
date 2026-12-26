@@ -72,8 +72,8 @@ BPSCS_R: Dict[int, float] = {
     13: 10.0,
 }
 
-# Symbol duration T_sym (us) by GI index: 0 -> 0.8 us, 1 -> 1.6 us, 2 -> 3.2 us
-GI_TSYM_US: Dict[int, float] = {0: 13.6, 1: 14.4, 2: 16.0}
+# Symbol duration T_sym (us) by GI index: 0/3 -> 0.8 us, 1 -> 1.6 us, 2 -> 3.2 us
+GI_TSYM_US: Dict[int, float] = {0: 13.6, 1: 14.4, 2: 16.0, 3: 13.6}
 
 VALID_5G_CHANNELS = frozenset({
     36, 40, 44, 48, 52, 56, 60, 64,
@@ -620,7 +620,7 @@ def _cfg_patch(
     sec: str,
     mlo_mode: str,
     l0_max_mcs: int = 12,
-    l1_max_mcs: int = 10,
+    l1_max_mcs: int = 13,
     hw_fastpath: bool = True,
     hw_dedup: bool = False,
     max_ampdu_bytes: int = 395264,
@@ -829,7 +829,7 @@ def build_suite_plan(args: argparse.Namespace) -> List[BenchStep]:
                       "fixed", 12, max_eht_mcs=12, udp_mbps=cap, prewarm=True)
 
         # Standalone Link 1 2.4 GHz (20 & 40 MHz, Open & WPA3)
-        for bw, max_m, sec in [(20, 13, "open"), (20, 13, "wpa3"), (40, 11, "open"), (40, 11, "wpa3")]:
+        for bw, max_m, sec in [(20, 13, "open"), (20, 13, "wpa3"), (40, 13, "open"), (40, 13, "wpa3")]:
             add_connect(
                 f"B3_L1_{bw}M", f"connect_l1_{bw}m_{sec}", sec, args.l1_bssid,
                 _cfg_patch(args, None, bw, sec, "link1", l1_max_mcs=max_m, hw_fastpath=False, max_ampdu_bytes=32768),
@@ -846,7 +846,7 @@ def build_suite_plan(args: argparse.Namespace) -> List[BenchStep]:
     bw_mlo_l0 = min(80, max_bw)
     add_connect(
         "B3_MLO_80_20", f"connect_mlo_{bw_mlo_l0}_20_wpa3", "wpa3", args.l0_bssid,
-        _cfg_patch(args, bw_mlo_l0, 20, "wpa3", "stripe", l0_max_mcs=12, l1_max_mcs=10),
+        _cfg_patch(args, bw_mlo_l0, 20, "wpa3", "stripe", l0_max_mcs=12, l1_max_mcs=13),
         bw_mlo_l0, "stripe",
     )
     add_iperf("B3_MLO_80_20", "mlo_80_20_wpa3_stripe_arf_tcp_p4", bw_mlo_l0, "wpa3", "tcp", "dl",
@@ -868,7 +868,7 @@ def build_suite_plan(args: argparse.Namespace) -> List[BenchStep]:
     if args.suite == "full":
         steps.append(BenchStep(
             "config", "B4_DUP", "enable_uhr_dup",
-            {"patch": {"mlo": {"mlo_mode": "dup", "hw_fastpath_offload": False, "hw_dedup": True}}},
+            {"patch": {"mlo": {"mlo_mode": "dup", "hw_fastpath_offload": True, "hw_dedup": True}}},
             est_sec=2.0,
         ))
         add_iperf("B4_DUP", "uhr_dup_tcp_p1", bw_mlo_l0, "wpa3", "tcp", "dl",
@@ -887,7 +887,7 @@ def build_suite_plan(args: argparse.Namespace) -> List[BenchStep]:
         # 80+40 MHz STR MLO
         add_connect(
             "B3_MLO_80_40", f"connect_mlo_{bw_mlo_l0}_40_wpa3", "wpa3", args.l0_bssid,
-            _cfg_patch(args, bw_mlo_l0, 40, "wpa3", "stripe", l0_max_mcs=12, l1_max_mcs=10),
+            _cfg_patch(args, bw_mlo_l0, 40, "wpa3", "stripe", l0_max_mcs=12, l1_max_mcs=13),
             bw_mlo_l0, "stripe",
         )
         add_iperf("B3_MLO_80_40", "mlo_80_40_wpa3_stripe_arf_tcp_p4", bw_mlo_l0, "wpa3", "tcp", "dl",

@@ -381,7 +381,7 @@ fn run_router(
     }
 
     let vop_l0 = cfg.radios.link0.tx_vop_ua.unwrap_or(40500);
-    let vop_l1 = cfg.radios.link1.tx_vop_ua.unwrap_or(16000);
+    let vop_l1 = cfg.radios.link1.tx_vop_ua.unwrap_or(40500);
     let qmc_l0 = resolve_qmc_gain_l0(cfg.radios.link0.tx_qmc_gain, cfg.radios.link0.bw_mhz);
     let qmc_l1 = cfg.radios.link1.tx_qmc_gain.unwrap_or(1.0);
     let dsa_l0 = cfg.radios.link0.rx_dsa_db.unwrap_or(0.0);
