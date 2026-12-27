@@ -1139,6 +1139,7 @@ pub mod abi {
         }
     }
 
+    pub const FP_STA_Q1024: u32 = 1 << 1;
     pub const FP_STA_BA256: u32 = 1 << 3;
     pub const FP_CMD_AGG_TOP_SHIFT: u32 = 12;
     pub const FP_CMD_MPDUS_TOP_SHIFT: u32 = 15;
@@ -1146,6 +1147,7 @@ pub mod abi {
     pub const FP_STAT_CAP_LONG_AMPDU: u32 = 1 << 20;
     pub const FP_STAT_CAP_AMPDU_256: u32 = 1 << 21;
     pub const FP_STAT_CAP_MLO_DUP: u32 = 1 << 22;
+    pub const FP_STAT_CAP_Q1024_ECN: u32 = 1 << 23;
     pub const FP_LINK1_DUP: u32 = 1 << 1;
     pub const FP_MAX_AGG_MPDUS: usize = 256;
     pub const FP_MIN_AGG_BYTES: usize = 1_600;

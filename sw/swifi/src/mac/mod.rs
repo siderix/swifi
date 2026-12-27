@@ -1913,6 +1913,7 @@ impl Wifi8AccessPoint {
             dur_id: 60,
             bar_rate_idx: 4,
             protected: self.sec.enabled(),
+            q1024: self.fastpath.cap_q1024_ecn == Some(true) && self.stations.len() <= 1,
         };
         Some(cmd)
     }
@@ -2179,9 +2180,17 @@ impl Wifi8AccessPoint {
                     }
                     let cur = win.get_mcs(lid, caps[i]);
                     let regressed = probe_base.is_some_and(|(b_to, b_retx, b_bas)| {
-                        (timeouts >= 4 && to_permille > b_to.saturating_add(120))
-                            || (lost >= 16 && retx_permille > b_retx.saturating_add(100))
-                            || (has_obs && b_bas >= 6 && obs[i].0.saturating_mul(2) < b_bas)
+                        if lid == 1 && has_obs && b_bas >= 6 {
+                            // !HEURISTIC!: judge Link 1 upward probes by Link 1's own forwarded BA
+                            // delivery so Link 0's +/-150 permille NLOS variance cannot falsely
+                            // revert healthy Link 1 probes and trap Link 1 at low MCS.
+                            obs[1].0.saturating_mul(2) < b_bas
+                                || (obs[1].0 < b_bas && timeouts >= 6 && to_permille > b_to.saturating_add(250))
+                        } else {
+                            (timeouts >= 4 && to_permille > b_to.saturating_add(120))
+                                || (lost >= 16 && retx_permille > b_retx.saturating_add(100))
+                                || (has_obs && b_bas >= 6 && obs[i].0.saturating_mul(2) < b_bas)
+                        }
                     });
                     let bad = (ba_links & (1 << lid)) == 0
                         || regressed
@@ -2252,6 +2261,21 @@ impl Wifi8AccessPoint {
                             win.ls_mut(lid).note_silence(cur, 1);
                             if win.peek_mcs(lid, caps[i]) != cur {
                                 changed = true;
+                            }
+                        }
+                    } else if ba_links == 0 && ba_rx == 0 && timeouts > 0 {
+                        // Cold-start or dual-link fade where neither link delivers a BA: accumulate
+                        // timeouts immediately in `note_silence` (mirroring single-link `out.rate`,
+                        // including slow-start TCP polls with 1-2 timeouts) instead of stalling at
+                        // undecodable MCS until the BA-stall watchdog trips.
+                        for lid in 0..2u8 {
+                            let i = usize::from(lid);
+                            if unforced[i] && awake[i] {
+                                let cur = win.get_mcs(lid, caps[i]);
+                                win.ls_mut(lid).note_silence(cur, timeouts);
+                                if win.peek_mcs(lid, caps[i]) != cur {
+                                    changed = true;
+                                }
                             }
                         }
                     } else {
@@ -4007,9 +4031,15 @@ impl Wifi8AccessPoint {
                             if tid == 0 {
                                 self.fastpath.flush_sta(hal, &sa_key);
                             }
-                            self.ba_tx_window.remove(&(sa_key, tid));
+                            let prev = self.ba_tx_window.remove(&(sa_key, tid));
                             self.addba_pending.remove(&(sa_key, tid));
                             self.purge_ack_owner_for_sta(sa_key, Some(tid), None);
+                            if let Some(p) = prev {
+                                self.schedule_addba_tx(sa_key, link_id, tid);
+                                if let Some(ent) = self.addba_pending.get_mut(&(sa_key, tid)) {
+                                    ent.saved_arf = p.snapshot_arf();
+                                }
+                            }
                         }
                     }
                 }
@@ -7417,7 +7447,7 @@ mod tests {
         ap.ba_tx_window.insert((sta, 0), BlockAckTxWindow::new(sta, 0, 256, 1, 0, false, 9));
         ap.ba_tx_window.get_mut(&(sta, 0)).unwrap().ls_mut(1).mcs = Some(9);
 
-        // 1. Standalone Link 1 arms PL fastpath with link_id=1 and feeds Link 1 ARF.
+        // 1. Standalone Link 1 arms the PL data plane with link_id=1 and feeds Link 1 ARF.
         let slot = ap.try_enable_fastpath_sta(&mut hal, sta).unwrap();
         assert_eq!(ap.fastpath.sta_slots[usize::from(slot)].as_ref().unwrap().link_id, 1);
         assert!(!ap.fastpath.sta_slots[usize::from(slot)].as_ref().unwrap().has_link1());
@@ -7476,6 +7506,129 @@ mod tests {
         ap.ps_sleeping_links.insert((sta, 1), 1);
         ap.ps_sleeping_links.insert((sta, 0), 2_000_000_000);
         assert!(ap.fastpath_keep_armed(&sta, 2_050_000_000));
+    }
+
+    #[test]
+    fn fastpath_q1024_single_sta_and_reclaim_on_second_sta() {
+        let mut cfg = RouterConfig::default();
+        cfg.security.mode = "open".into();
+        cfg.mlo.hw_fastpath_offload = true;
+        cfg.network.wan_port = "100g".into();
+        let ap_mac = parse_mac("02:53:44:58:01:08").unwrap();
+        let mut ap = Wifi8AccessPoint::from_config(&cfg, ap_mac, false).unwrap();
+        let mut hal = MockHal { fastpath_v11: true, ..MockHal::default() };
+        ap.fastpath.cap_fastpath_v11 = true;
+        ap.fastpath.cap_link1 = true;
+        ap.fastpath.set_wan([1; 6], [10, 100, 0, 2], 24, [2; 6], [10, 100, 0, 1]);
+        ap.fastpath.on_stat_reply(&mut hal, FpStatReply {
+            cap_rx_verified: true, cap_per_slot_counters: true, cap_ba_wait_longest: true,
+            cap_long_ampdu: true, cap_ampdu_256: true, cap_mlo_dup: true, cap_q1024_ecn: true,
+            ..Default::default()
+        });
+        assert_eq!(ap.fastpath.cap_q1024_ecn, Some(true));
+
+        let sta0 = [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0x01];
+        let sta1 = [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0x02];
+        ap.stations.insert(sta0, 1);
+        ap.station_links.insert(sta0, [0u8].into_iter().collect());
+        ap.sta_eht_gi.insert(sta0, 3);
+        ap.ba_tx_window.insert((sta0, 0), BlockAckTxWindow::new(sta0, 0, 256, 1, 0, true, 1));
+        let s0 = ap.try_enable_fastpath_sta(&mut hal, sta0).unwrap();
+        assert!(ap.fastpath.sta_slots[usize::from(s0)].as_ref().unwrap().q1024);
+
+        // Second STA joining triggers clean flush reclaim of slot 0's shared 1,024-slot ring;
+        // once slot 0 flushes, both STAs arm cleanly in isolated 512-slot halves (`q1024 == false`).
+        ap.stations.insert(sta1, 2);
+        ap.station_links.insert(sta1, [0u8].into_iter().collect());
+        ap.sta_eht_gi.insert(sta1, 3);
+        ap.ba_tx_window.insert((sta1, 0), BlockAckTxWindow::new(sta1, 0, 256, 1, 0, true, 1));
+        assert!(ap.try_enable_fastpath_sta(&mut hal, sta1).is_none());
+        assert!(ap.fastpath.sta_slots[usize::from(s0)].as_ref().unwrap().flushing);
+        ap.on_fastpath_stat(&mut hal, FpStatReply {
+            sta_slot: s0, flushed: true, next_sn: 1, cap_per_slot_counters: true, cap_q1024_ecn: true, ..Default::default()
+        });
+        let r0 = ap.try_enable_fastpath_sta(&mut hal, sta0).unwrap();
+        let r1 = ap.try_enable_fastpath_sta(&mut hal, sta1).unwrap();
+        assert!(!ap.fastpath.sta_slots[usize::from(r0)].as_ref().unwrap().q1024);
+        assert!(!ap.fastpath.sta_slots[usize::from(r1)].as_ref().unwrap().q1024);
+    }
+
+    #[test]
+    fn dual_str_cold_start_stepdown_l1_probe_isolation_and_l0_sleep_fallback() {
+        let mut cfg = RouterConfig::default();
+        cfg.security.mode = "open".into();
+        cfg.mlo.mlo_mode = "stripe".into();
+        cfg.mlo.hw_fastpath_offload = true;
+        cfg.radios.link0.enabled = true;
+        cfg.radios.link1.enabled = true;
+        cfg.network.wan_port = "100g".into();
+        let ap_mac = parse_mac("02:53:44:58:01:08").unwrap();
+        let mut ap = Wifi8AccessPoint::from_config(&cfg, ap_mac, true).unwrap();
+        let mut hal = MockHal { fastpath_v11: true, ..MockHal::default() };
+        ap.fastpath.cap_fastpath_v11 = true;
+        ap.fastpath.cap_link1 = true;
+        ap.fastpath.set_wan([1; 6], [10, 100, 0, 2], 24, [2; 6], [10, 100, 0, 1]);
+        ap.fastpath.on_stat_reply(&mut hal, FpStatReply {
+            cap_rx_verified: true, cap_per_slot_counters: true, cap_ba_wait_longest: true,
+            cap_long_ampdu: true, cap_ampdu_256: true, cap_mlo_dup: true, cap_q1024_ecn: true,
+            ..Default::default()
+        });
+
+        let sta = [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0x09];
+        ap.stations.insert(sta, 1);
+        ap.station_links.insert(sta, [0u8, 1u8].into_iter().collect());
+        ap.sta_link_macs.insert(sta, [(0u8, sta), (1u8, [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0x0a])].into_iter().collect());
+        ap.sta_eht_gi.insert(sta, 3);
+        ap.ba_tx_window.insert((sta, 0), BlockAckTxWindow::new(sta, 0, 256, 1, 0, true, 1));
+        let slot = ap.try_enable_fastpath_sta(&mut hal, sta).unwrap();
+        let l1_cmd = ap.fastpath_template(&mut hal, sta, 1);
+        assert!(ap.fastpath.set_link1(&mut hal, slot, l1_cmd, false));
+        let caps_reply = FpStatReply {
+            sta_slot: slot, sta_en: true, cap_rx_verified: true, cap_per_slot_counters: true,
+            cap_ba_wait_longest: true, cap_long_ampdu: true, cap_ampdu_256: true, cap_mlo_dup: true,
+            cap_q1024_ecn: true, ..Default::default()
+        };
+
+        // 1. Cold-start `ba_links == 0` with >=3 timeouts immediately steps down both awake links.
+        let m0_before = ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(0, 13);
+        let m1_before = ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(1, 13);
+        ap.on_fastpath_stat(&mut hal, FpStatReply { ba_links: 0, dl_ba_rx_cnt: 0, dl_ba_timeout_cnt: 1, ..caps_reply });
+        ap.on_fastpath_stat(&mut hal, FpStatReply { ba_links: 0, dl_ba_rx_cnt: 0, dl_ba_timeout_cnt: 8, ..caps_reply });
+        assert!(ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(0, 13) < m0_before);
+        assert!(ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(1, 13) < m1_before);
+
+        // 2. Link 1 upward probe (5 -> 6) survives Link 0 NLOS timeout jitter while `obs[1]` holds steady.
+        {
+            let win = ap.ba_tx_window.get_mut(&(sta, 0)).unwrap();
+            win.ls_mut(0).mcs = Some(4);
+            win.ls_mut(0).mcs_backoff[5] = 64;
+            let w1 = win.ls_mut(1);
+            w1.mcs = Some(5);
+            w1.probing = false;
+            w1.entered_at = w1.windows;
+        }
+        ap.pl_ba_obs.insert((sta, 0), (20, 400));
+        ap.pl_ba_obs.insert((sta, 1), (20, 300));
+        ap.on_fastpath_stat(&mut hal, FpStatReply {
+            ba_links: 3, dl_ba_rx_cnt: 40, dl_ba_timeout_cnt: 12,
+            dl_offload_pkts: 800, dl_mpdu_retx_cnt: 120, ..caps_reply
+        });
+        ap.pl_ba_obs.insert((sta, 0), (20, 400));
+        ap.pl_ba_obs.insert((sta, 1), (20, 300));
+        ap.on_fastpath_stat(&mut hal, FpStatReply {
+            ba_links: 3, dl_ba_rx_cnt: 80, dl_ba_timeout_cnt: 16,
+            dl_offload_pkts: 1600, dl_mpdu_retx_cnt: 240, ..caps_reply
+        });
+        assert_eq!(ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(1, 13), 6);
+        assert!(ap.ba_tx_window.get(&(sta, 0)).unwrap().ls(1).unwrap().probing);
+        // Next poll: Link 0 NLOS jitter bumps aggregate to_permille (+150) & retx (+120) while `obs[1]` stays 20!
+        ap.pl_ba_obs.insert((sta, 0), (20, 350));
+        ap.pl_ba_obs.insert((sta, 1), (20, 300));
+        ap.on_fastpath_stat(&mut hal, FpStatReply {
+            ba_links: 3, dl_ba_rx_cnt: 120, dl_ba_timeout_cnt: 26,
+            dl_offload_pkts: 2400, dl_mpdu_retx_cnt: 480, ..caps_reply
+        });
+        assert_eq!(ap.ba_tx_window.get(&(sta, 0)).unwrap().peek_mcs(1, 13), 6);
     }
 }
 

@@ -164,6 +164,7 @@ pub struct FpStaEntry {
     pub slot_idx: u8,
     pub link_id: u8,
     pub tid: u8,
+    pub q1024: bool,
     pub flushing: bool,
     /// Maintenance ticks seen while `flushing` (the reply is overdue from the second one on).
     pub flush_ticks: u8,
@@ -280,6 +281,8 @@ pub struct FastpathManager {
     pub cap_ampdu_256: Option<bool>,
     /// `FP_STAT_CAP_MLO_DUP` (`None` before the first reply): PL supports UHR-DUP via `SET_LINK1`.
     pub cap_mlo_dup: Option<bool>,
+    /// `FP_STAT_CAP_Q1024_ECN` (`None` before the first reply): PL supports 1,024-slot shared ring + ECN.
+    pub cap_q1024_ecn: Option<bool>,
     /// ABI rev >= 3 hardware supports Link 1 (`SET_STA` `link_id=1` and `SET_LINK1`).
     pub cap_link1: bool,
     /// The fabric's own limit on a slot's aggregate (`FP_AGG_MAX_ABI_REV1` on ABI rev 1).
@@ -325,6 +328,7 @@ impl FastpathManager {
             cap_long_ampdu: None,
             cap_ampdu_256: None,
             cap_mlo_dup: None,
+            cap_q1024_ecn: None,
             cap_link1: false,
             agg_limit: None,
             agg_wait_us: FP_AGG_WAIT_US_ABI_REV1,
@@ -664,8 +668,23 @@ impl FastpathManager {
             }
             self.sta_slots.iter().position(|s| s.is_none()).unwrap() as u8
         };
+        // If another STA currently holds the shared 1,024-slot URAM ring, flush it cleanly
+        // before arming a second STA so both slots re-arm in isolated 512-slot halves.
+        if let Some((other_sta, other_flushing)) = self
+            .sta_slots
+            .iter()
+            .enumerate()
+            .find_map(|(i, s)| s.as_ref().filter(|e| i != usize::from(slot_idx) && e.q1024).map(|e| (e.sta_key, e.flushing)))
+        {
+            if !other_flushing {
+                self.flush_sta(hal, &other_sta);
+            }
+            return Err("reclaiming shared 1024-slot URAM ring for second STA".into());
+        }
+        let other_present = self.sta_slots.iter().enumerate().any(|(i, s)| i != usize::from(slot_idx) && s.is_some());
         cmd.sta_slot = slot_idx;
         cmd.enable = true;
+        cmd.q1024 = cmd.q1024 && self.cap_q1024_ecn == Some(true) && !other_present;
         let (w0, words) = cmd.pack();
         hal.send_fastpath_cmd(w0, &words)?;
         self.sta_slots[slot_idx as usize] = Some(FpStaEntry {
@@ -673,6 +692,7 @@ impl FastpathManager {
             slot_idx,
             link_id: cmd.link_id,
             tid: cmd.tid,
+            q1024: cmd.q1024,
             flushing: false,
             flush_ticks: 0,
             last_rate: cmd.rate(),
@@ -911,6 +931,7 @@ impl FastpathManager {
         self.cap_long_ampdu = Some(stat.cap_long_ampdu);
         self.cap_ampdu_256 = Some(stat.cap_ampdu_256);
         self.cap_mlo_dup = Some(stat.cap_mlo_dup);
+        self.cap_q1024_ecn = Some(stat.cap_q1024_ecn);
         if stat.flushed {
             if !self.sta_slots[slot].as_ref().is_some_and(|e| e.flushing) {
                 return out; // late reply to a repeated FLUSH_STA: the slot is free or reused
@@ -1135,6 +1156,7 @@ impl FastpathManager {
                 "sta_mac": fmt_mac(&s.sta_key),
                 "link_id": s.link_id,
                 "link1_en": s.link1.is_some(),
+                "q1024": s.q1024,
                 "tid": s.tid,
                 "flushing": s.flushing,
                 "mcs": s.last_rate.ctrl().mcs(),
@@ -1152,6 +1174,7 @@ impl FastpathManager {
             "config_enabled": self.config_enabled,
             "supported": self.cap_fastpath_v11,
             "psdu_64k": self.cap_psdu_64k,
+            "q1024_ecn": self.cap_q1024_ecn == Some(true),
             "wan_ready": self.wan_l2_ready(),
             "active_sta_slots": slots.len(),
             "max_sta_slots": FP_MAX_STA_SLOTS,

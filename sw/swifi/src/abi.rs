@@ -1175,8 +1175,8 @@ pub const FP_STAT_CAP_PER_SLOT_COUNTERS: u32 = 1 << 18;
 /// 255 x 16 us.
 pub const FP_STAT_CAP_BA_WAIT_LONGEST: u32 = 1 << 17;
 pub use phy2::{
-    FP_LINK1_DUP, FP_MAX_AGG_MPDUS, FP_MAX_AMPDU_BYTES, FP_MIN_AGG_BYTES, FP_STAT_CAP_AMPDU_256,
-    FP_STAT_CAP_LONG_AMPDU, FP_STAT_CAP_MLO_DUP,
+    FP_LINK1_DUP, FP_MAX_AGG_MPDUS, FP_MAX_AMPDU_BYTES, FP_MIN_AGG_BYTES, FP_STA_Q1024,
+    FP_STAT_CAP_AMPDU_256, FP_STAT_CAP_LONG_AMPDU, FP_STAT_CAP_MLO_DUP, FP_STAT_CAP_Q1024_ECN,
 };
 pub const FP_OP_SET_STA: u8 = 1;
 pub const FP_OP_SET_STA_RATE: u8 = 2;
@@ -1565,6 +1565,8 @@ pub struct FpSetStaCmd {
     /// The station's network is protected: the PL translates its uplink only with the radio's
     /// mark (`FP_STAT_CAP_RX_VERIFIED` fast paths only).
     pub protected: bool,
+    /// Shared 1,024-slot URAM ring mode (`FP_STA_Q1024`, single active STA, `FP_STAT_CAP_Q1024_ECN` only).
+    pub q1024: bool,
 }
 
 impl FpSetStaCmd {
@@ -1623,7 +1625,7 @@ impl FpSetStaCmd {
             u32::from_le_bytes([gm[2], gm[3], gm[4], gm[5]]),
             u32::from_be_bytes(self.ap_wan_ipv4),
             u32::from(self.dur_id) | (u32::from(self.bar_rate_idx & 0xF) << 16),
-            self.protected as u32,
+            (self.protected as u32) | if self.q1024 { FP_STA_Q1024 } else { 0 },
         ];
         (word0, words)
     }
@@ -1664,6 +1666,7 @@ impl FpSetStaCmd {
             dur_id: (w[12] & 0xFFFF) as u16,
             bar_rate_idx: ((w[12] >> 16) & 0xF) as u8,
             protected: (w[13] & 1) != 0,
+            q1024: (w[13] & FP_STA_Q1024) != 0,
         })
     }
 }
@@ -1779,6 +1782,8 @@ pub struct FpStatReply {
     pub cap_ampdu_256: bool,
     /// `FP_STAT_CAP_MLO_DUP`: `FP_OP_SET_LINK1` honors [`FP_LINK1_DUP`] (PL UHR-DUP).
     pub cap_mlo_dup: bool,
+    /// `FP_STAT_CAP_Q1024_ECN`: PL supports [`FP_STA_Q1024`] 1,024-slot shared ring and ECN CE marking.
+    pub cap_q1024_ecn: bool,
     pub sta_slot: u8,
     pub sta_en: bool,
     pub flushed: bool,
@@ -1816,7 +1821,8 @@ impl FpStatReply {
             | if self.cap_ba_wait_longest { FP_STAT_CAP_BA_WAIT_LONGEST } else { 0 }
             | if self.cap_long_ampdu { FP_STAT_CAP_LONG_AMPDU } else { 0 }
             | if self.cap_ampdu_256 { FP_STAT_CAP_AMPDU_256 } else { 0 }
-            | if self.cap_mlo_dup { FP_STAT_CAP_MLO_DUP } else { 0 };
+            | if self.cap_mlo_dup { FP_STAT_CAP_MLO_DUP } else { 0 }
+            | if self.cap_q1024_ecn { FP_STAT_CAP_Q1024_ECN } else { 0 };
         let w11 = u32::from(self.next_sn & 0xFFF) | (u32::from(self.win_start & 0xFFF) << 12);
         let words = [
             self.dl_offload_pkts,
@@ -1853,6 +1859,7 @@ impl FpStatReply {
             cap_long_ampdu: (word0 & FP_STAT_CAP_LONG_AMPDU) != 0,
             cap_ampdu_256: (word0 & FP_STAT_CAP_AMPDU_256) != 0,
             cap_mlo_dup: (word0 & FP_STAT_CAP_MLO_DUP) != 0,
+            cap_q1024_ecn: (word0 & FP_STAT_CAP_Q1024_ECN) != 0,
             sta_slot: ((word0 >> 8) & 0x3) as u8,
             sta_en: (word0 & 1) != 0,
             flushed: ((word0 >> 1) & 1) != 0,
@@ -2552,6 +2559,7 @@ mod tests {
             dur_id: 60,
             bar_rate_idx: 4,
             protected: true,
+            q1024: true,
         };
         let (sw0, swords) = set_sta.pack();
         assert_eq!(FpSetStaCmd::unpack(sw0, &swords).unwrap(), set_sta);
@@ -2591,6 +2599,7 @@ mod tests {
             cap_long_ampdu: true,
             cap_ampdu_256: true,
             cap_mlo_dup: true,
+            cap_q1024_ecn: true,
             sta_slot: 1,
             sta_en: false,
             flushed: true,
