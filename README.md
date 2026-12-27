@@ -17,7 +17,7 @@
 
 One persistent Siderix-compiled FPGA fabric (`swifi`) integrates multi-generation IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7) and draft P802.11bn (Wi-Fi 8 UHR) PHYs, deadline-compliant hardware CSMA/CA and autonomous SIFS replies, a **default zero-CPU 100 GbE PL data plane** with hardware A-MPDU aggregation, 256-bit BlockAck, and dual-band STR MLO striping, **line-rate cut-through inline encryption** (`AES-128-CCMP` / `AES-256-GCMP`), and strictly non-blocking **IEEE 802.11bf CSI export**. On the embedded ARM Cortex-A53 Linux processor, a single statically linked `swifi` runtime handles High-MAC/MLD, WPA3-SAE, DHCPv4, on-device ISAC DSP, an interactive web control dashboard, and compatibility routing for the onboard 1 GbE RJ45 port.
 
-In preliminary live over-the-air testing on AMD RFSoC 4x2, SWiFi's single **160 MHz 5 GHz link** already sustains **1 Gb/s+** throughput to an unmodified commercial Wi-Fi 7 smartphone (both open and WPA3-SAE). Complete architectural details and benchmark results will be published in the upcoming technical report; see [docs/module_hierarchy.pdf](docs/module_hierarchy.pdf) for the complete SoC and compiled RTL module hierarchy.
+In preliminary live over-the-air testing on AMD RFSoC 4x2, SWiFi's single **160 MHz 5 GHz link** already sustains **1000+ Mbps** throughput to an unmodified commercial Wi-Fi 7 smartphone (both open and WPA3-SAE). Complete architectural details and benchmark results will be published in the upcoming technical report; see [docs/module_hierarchy.pdf](docs/module_hierarchy.pdf) for the complete SoC and compiled RTL module hierarchy.
 
 ---
 
