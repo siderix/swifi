@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "SWiFi: An Open-Source Wi-Fi 8 Router Compiled with Siderix"
+title: "SWiFi: An Open-Source Wi-Fi 8 System Compiled with Siderix"
 version: 1.0.0
 message: "If you use SWiFi in your research or engineering work, please cite it using the metadata below."
 type: software

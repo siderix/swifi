@@ -48,5 +48,5 @@ sudo systemctl enable --now swifi.service
 ```
 
 Run `swifi preflight --bitstream /opt/swifi/swifi_rfsoc4x2.bit --hwh /opt/swifi/swifi_rfsoc4x2.hwh`
-to verify HWH MMIO alignment prior to launching the router daemon. Update the
+to verify HWH MMIO alignment prior to launching the system daemon. Update the
 initial Wi-Fi passphrase and set `SWIFI_API_TOKEN` per [SECURITY.md](../SECURITY.md).

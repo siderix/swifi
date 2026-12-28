@@ -6,7 +6,7 @@ hardware from userspace software:
 - **Hardware, RTL, Constraints, Simulation Stubs & SoC Build Scripts (`CERN-OHL-S-2.0`):**
   Distributed under the **CERN Open Hardware Licence Version 2 — Strongly Reciprocal**
   ([LICENSE](LICENSE)).
-- **Userspace Router Runtime, Dashboard & Benchmark Tools (`GPL-3.0-or-later`):**
+- **Userspace System Runtime, Dashboard & Benchmark Tools (`GPL-3.0-or-later`):**
   Distributed under the **GNU General Public License, version 3 or later**
   ([LICENSES/GPL-3.0-or-later.txt](LICENSES/GPL-3.0-or-later.txt)).
 
@@ -23,7 +23,7 @@ hardware from userspace software:
 
 ## 1. Rust Crate Dependencies (`sw/swifi/Cargo.lock`)
 
-The standalone `swifi` ARM Linux router runtime (`sw/swifi/`) depends only on
+The standalone `swifi` ARM Linux system runtime (`sw/swifi/`) depends only on
 permissive Rust crates fetched by Cargo at build time (`MIT` / `Apache-2.0`,
 both compatible with `GPL-3.0-or-later`):
 
