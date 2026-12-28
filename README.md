@@ -17,7 +17,31 @@
 
 One persistent Siderix-compiled FPGA fabric (`swifi`) integrates multi-generation IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7) and draft P802.11bn (Wi-Fi 8 UHR) PHYs, deadline-compliant hardware CSMA/CA and autonomous SIFS replies, a **CPU-bypass 100 GbE PL data plane** with hardware A-MPDU aggregation, 256-bit BlockAck, and dual-band STR MLO striping, **line-rate cut-through inline encryption** (`AES-128-CCMP` / `AES-256-GCMP`), and strictly non-blocking **IEEE 802.11bf CSI export**. On the embedded ARM Cortex-A53 Linux processor, a single statically linked `swifi` runtime handles High-MAC/MLD, WPA3-SAE, DHCPv4, on-device ISAC DSP, an interactive web control dashboard, and compatibility routing for the onboard 1 GbE RJ45 port.
 
-In preliminary live over-the-air testing on AMD RFSoC 4x2, SWiFi's single **160 MHz 5 GHz link** already sustains **1000+ Mbps** throughput to an unmodified commercial Wi-Fi 7 smartphone (both open and WPA3-SAE). Complete architectural details and benchmark results will be published in the upcoming technical report; see [docs/module_hierarchy.pdf](docs/module_hierarchy.pdf) for the complete SoC and compiled RTL module hierarchy.
+In live over-the-air evaluation on AMD RFSoC 4x2 against an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13), SWiFi's single **160 MHz 5 GHz link** sustains **1000+ Mbps** encrypted throughput (**`1125.6 Mb/s`** WPA3-SAE 4096-QAM UDP, **`667.3 Mb/s`** TCP) with **`3.15 ms`** loaded RTT, zero-blackout dual-band **UHR-DUP** failover, and concurrent **160 MHz IEEE 802.11bf ISAC** across **`75.6 GB`** of continuous traffic with zero hardware drops. See [docs/module_hierarchy.pdf](docs/module_hierarchy.pdf) for the complete SoC and compiled RTL module hierarchy.
+
+---
+
+## Live Evaluation Highlights (AMD RFSoC 4x2)
+
+All over-the-air results below are measured on a single timing-closed **250 MHz** RFSoC 4x2 bitstream (`62.8%` CLB LUTs, `32.0%` FFs, `39.1%` BRAM, `68.8%` URAM, `38.6%` DSP, `2/8` hardened SD-FEC; `0` DRC and `0` unsafe CDC violations) serving an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13, Qualcomm FastConnect 7900) inside an RF anechoic chamber:
+
+| Metric | Measured Live Result | Notes |
+| :--- | :--- | :--- |
+| **160 MHz 5 GHz Downlink (WPA3-SAE)** | **`1125.6 Mb/s`** UDP (`1114.0` MCS 13) · **`667.3 Mb/s`** TCP | `86.8%` of `1297.1 Mb/s` 1-SS PHY ceiling; `< 0.7%` encryption overhead vs. `1133.2 Mb/s` open; `< 39%` ARM CPU load |
+| **160 MHz 5 GHz Uplink** | **`439.2 Mb/s`** open · **`365.8 Mb/s`** WPA3 UDP (`0.0%` loss) | `64 KiB` UL aggregation; `305.8` / `296.9 Mb/s` TCP (`-P 4`) |
+| **PL Data Plane vs. PS Software Routing** | **`5.6×`** DL UDP · **`4.8×`** DL TCP · **`2.5×`** UL UDP | Same RFSoC 4x2 bitstream (`1125.6` vs. `201.0 Mb/s` DL UDP) |
+| **Same-Hardware vs. OpenWiFi (RFSoC 4x2)** | **`3.0×`** UDP / **`3.9×`** TCP @ `20 MHz` · **`28×`** UDP / **`25×`–`30×`** TCP full platform | Measured against our [openwifi-rfsoc](https://github.com/Teddy-van-Jerry/openwifi-rfsoc) port on the exact same RFSoC 4x2 board (`118.2/84.7` vs. `39.7/21.8 Mb/s` at `2.4 GHz 20 MHz`) |
+| **Dual-Band STR MLO (`80+20 MHz`, WPA3)** | **`+67.3%`** NLOS TCP (`201.9 Mb/s`) · **`+20.7%`** LOS TCP (`458.7 Mb/s`) | STR striping over `5 + 2.4 GHz`; `+37.8%` NLOS UDP |
+| **Wi-Fi 8 PL UHR-DUP Fade Resilience** | **`0.0 s`** blackout (`1.2%` loss, `0` HW drops) | Controlled 5 GHz fade to complete mute (`70 Mb/s` UDP) vs. `2.4 s` single-link (`36.4%` loss) and `0.4 s` Wi-Fi 7 reactive steer |
+| **Loaded End-to-End RTT (`AC_VO`)** | **`3.15 ms`** median / **`7.05 ms`** p99 @ `800 Mb/s` UDP (`0%` loss) | `2.89 ms` median under `60 Mb/s` PL UHR-DUP (`24.0×` lower p99 RTT than reactive steering) |
+| **Concurrent IEEE 802.11bf ISAC (`160 MHz`)** | **`1,992` tones** · **`33.2 dB`** dynamic range · **`7.5×`** sharper CIR | `9.5 ns` vs. `70.9 ns` mainlobe (20 MHz slice), `1.36M` live CSI snapshots with zero datapath stalls |
+| **Stability & Multi-Client Interop** | **`75.6 GB`** / `48.2M` frames (`0` DMA/MIC/stall errors) | Verified serving 4 unmodified clients concurrently (OnePlus 13, iPhone 16 Pro, Apple Watch, Windows Intel Wireless-AC 9560) |
+
+---
+
+## System Architecture
+
+![SWiFi System Architecture on AMD RFSoC 4x2](docs/assets/swifi_architecture.png)
 
 ---
 
