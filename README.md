@@ -1,6 +1,7 @@
 # SWiFi: An Open-Source Wi-Fi 8 System Compiled with Siderix
 
 <p align="center">
+  <a href="https://siderix.github.io/swifi/swifi-paper.pdf"><img src="https://img.shields.io/badge/Paper-PDF-B31B1B.svg" alt="Paper PDF"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/HW_Lic-CERN--OHL--S_v2-blue.svg" alt="HW License: CERN-OHL-S-2.0"></a>
   <a href="LICENSES/GPL-3.0-or-later.txt"><img src="https://img.shields.io/badge/SW_Lic-GPLv3%2B-blue.svg" alt="SW License: GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/IEEE_Std-802.11a%2Fb%2Fg%2Fn%2Fax%2Fbe_(Wi--Fi_7)-0072B2.svg" alt="IEEE Std 802.11a/b/g/n/ax/be (Wi-Fi 7)">
@@ -13,17 +14,21 @@
 
 ![SWiFi Standalone Wi-Fi 8 System Overview](docs/assets/swifi_teaser.png)
 
-**SWiFi** is an open-source, standalone **Dual-Band (2.4 GHz and 5 GHz) Simultaneous Transmit and Receive (STR) Multi-Link Operation (MLO) Wi-Fi 8 system** compiled from single-source Rust onto a single **AMD RFSoC 4x2 (`xczu48dr`)** with [Siderix](https://siderix.io), paired with an external direct-RF front-end as used in [SORU](https://github.com/siderix/soru) ([arXiv:2612.09502](https://arxiv.org/abs/2612.09502)).
+**SWiFi** is an open-source, standalone **Dual-Band (2.4 GHz and 5 GHz) Simultaneous Transmit and Receive (STR) Multi-Link Operation (MLO) Wi-Fi 8 system** compiled from single-source Rust onto a single **AMD RFSoC 4x2 (`xczu48dr`)** with [Siderix](https://siderix.io), paired with an external sub-6 GHz direct-RF front-end.
 
 One persistent Siderix-compiled FPGA fabric (`swifi`) integrates multi-generation IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7) and draft P802.11bn (Wi-Fi 8 UHR) PHYs, deadline-compliant hardware CSMA/CA and autonomous SIFS replies, a **CPU-bypass 100 GbE PL data plane** with hardware A-MPDU aggregation, 256-bit BlockAck, and dual-band STR MLO striping, **line-rate cut-through inline encryption** (`AES-128-CCMP` / `AES-256-GCMP`), and strictly non-blocking **IEEE 802.11bf CSI export**. On the embedded ARM Cortex-A53 Linux processor, a single statically linked `swifi` runtime handles High-MAC/MLD, WPA3-SAE, DHCPv4, on-device ISAC DSP, an interactive web control dashboard, and compatibility routing for the onboard 1 GbE RJ45 port.
 
-In live over-the-air evaluation on AMD RFSoC 4x2 against an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13), SWiFi's single **160 MHz 5 GHz link** sustains **1000+ Mbps** encrypted throughput (**`1125.6 Mb/s`** WPA3-SAE 4096-QAM UDP, **`667.3 Mb/s`** TCP) with **`3.15 ms`** loaded RTT, zero-blackout dual-band **UHR-DUP** failover, and concurrent **160 MHz IEEE 802.11bf ISAC** across **`75.6 GB`** of continuous traffic with zero hardware drops. See [docs/module_hierarchy.pdf](docs/module_hierarchy.pdf) for the complete SoC and compiled RTL module hierarchy.
+In live over-the-air evaluation on AMD RFSoC 4x2 against an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13), SWiFi's single **160 MHz 5 GHz link** sustains **1000+ Mbps** encrypted throughput (**`1125.6 Mb/s`** WPA3-SAE 4096-QAM UDP, **`667.3 Mb/s`** TCP) with **`3.15 ms`** loaded RTT, zero-blackout dual-band **UHR-DUP** failover, and concurrent **160 MHz IEEE 802.11bf ISAC** across **`75.6 GB`** of continuous traffic with zero hardware drops. Read the full technical paper ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)) or browse the concise documentation under [docs/](docs/architecture.md) and the compiled module hierarchy ([module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf)).
 
 ---
 
-## Live Evaluation Highlights (AMD RFSoC 4x2)
+## Live Evaluation Highlights
 
-All over-the-air results below are measured on a single timing-closed **250 MHz** RFSoC 4x2 bitstream (`62.8%` CLB LUTs, `32.0%` FFs, `39.1%` BRAM, `68.8%` URAM, `38.6%` DSP, `2/8` hardened SD-FEC; `0` DRC and `0` unsafe CDC violations) serving an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13, Qualcomm FastConnect 7900) inside an RF anechoic chamber:
+All over-the-air results below are measured on a single timing-closed **250 MHz** RFSoC 4x2 bitstream (`62.8%` CLB LUTs, `32.0%` FFs, `39.1%` BRAM, `68.8%` URAM, `38.6%` DSP, `2/8` hardened SD-FEC; `0` DRC and `0` unsafe CDC violations) serving an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13, Qualcomm FastConnect 7900) inside an RF anechoic chamber.
+
+![SWiFi Live Over-the-Air Evaluation Results on AMD RFSoC 4x2](docs/assets/swifi_eval.png)
+
+Offloading steady-state forwarding, `395.3 kB` URAM A-MPDU aggregation, and cut-through inline WPA3 encryption into FPGA programmable logic scales **5 GHz** downlink linearly across `20`–`160 MHz` (`7.4×` UDP, `5.3×` TCP) to **`1125.6 Mb/s`** UDP and **`667.3 Mb/s`** TCP with under `0.7%` encryption overhead and `< 39%` ARM CPU load, delivering **`3.0×`–`3.9×`** higher throughput than OpenWiFi at `20 MHz` and **`28×` UDP / `25×`–`30×` TCP** across the full platform on identical RFSoC 4x2 hardware. In dual-band **`80+20 MHz`** MLO, STR striping delivers **`+67.3%`** NLOS TCP gain (`+20.7%` LOS) while hardware **PL UHR-DUP** eliminates fade blackouts (**`0.0 s`** blackout vs. `2.4 s` single-link and `0.4 s` Wi-Fi 7 reactive steering), all while exporting **160 MHz** IEEE 802.11bf CSI (`7.5×` sharper CIR) with zero datapath stalls.
 
 | Metric | Measured Live Result | Notes |
 | :--- | :--- | :--- |
@@ -40,6 +45,8 @@ All over-the-air results below are measured on a single timing-closed **250 MHz*
 ---
 
 ## System Architecture
+
+SWiFi partitions its Wi-Fi 7/8 stack cleanly across the RFSoC 4x2 hardware–software boundary. One persistent **250 MHz** Siderix-compiled FPGA fabric (`rtl/core/swifi.v`) executes every microsecond-critical datapath in programmable logic: concurrent **Link 0** (`5 GHz`, `20`–`160 MHz`) and **Link 1** (`2.4/5 GHz`, `20`–`80 MHz` + parallel 802.11b DSSS RX) PHYs wired to two hardened `500 MHz` SD-FEC decoders, deadline-compliant CSMA/CA and autonomous SIFS replies, a **CPU-bypass 100 GbE PL data plane** with URAM A-MPDU aggregation and cut-through inline WPA3 encryption, unified STR MLO / UHR-DUP dispatch and deduplication, and a zero-backpressure CSI tap. The embedded ARM Cortex-A53 Linux runtime (`sw/swifi/`) attaches over dual 64-bit AXI DMAs to manage association, WPA3-SAE, rate adaptation, DHCPv4, on-device ISAC DSP, the web control console, and `1 GbE` compatibility routing.
 
 ![SWiFi System Architecture on AMD RFSoC 4x2](docs/assets/swifi_architecture.png)
 
@@ -81,7 +88,7 @@ SWiFi embeds an offline-capable web control dashboard and OpenAPI 3.0 REST/SSE s
 | [sw/swifi/](sw/swifi/) | Standalone Rust ARM Linux system runtime, High-MAC/MLD, WPA3-SAE, ISAC DSP, and embedded web console (`GPL-3.0-or-later`) |
 | [tools/](tools/) | Formal zero-perturbation OTA benchmark suite and unit tests ([tools/README_BENCH.md](tools/README_BENCH.md)) |
 | [sim/](sim/) | Lightweight Verilog primitive stubs for offline `iverilog` syntax and hierarchy verification |
-| [docs/module_hierarchy.pdf](docs/module_hierarchy.pdf) | Siderix compiler-authored `swifi` hardware call hierarchy and per-submodule resource footprint |
+| [docs/](docs/) | Technical paper ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)), concise [architecture](docs/architecture.md), [evaluation](docs/evaluation.md), and [build/verification](docs/build-and-verification.md) guides, and Siderix hardware call hierarchy ([module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf)) |
 
 ---
 
@@ -115,4 +122,4 @@ See [deploy/README.md](deploy/README.md) for RFSoC 4x2 board deployment instruct
 
 SWiFi is developed at the **University of California San Diego** by **[Wuqiong Zhao](https://wqzhao.org)** and **[Xinyu Zhang](https://xyzhang.ucsd.edu)**, supported in part by **NSF under Grant CNS-2346550**, and compiled with **[Siderix](https://siderix.io)**.
 
-The SWiFi technical report and BibTeX citation will be posted here soon (see [CITATION.cff](CITATION.cff) for repository metadata).
+The full SWiFi technical paper is available at [siderix.github.io/swifi/swifi-paper.pdf](https://siderix.github.io/swifi/swifi-paper.pdf) (see [CITATION.cff](CITATION.cff) for repository citation metadata).
