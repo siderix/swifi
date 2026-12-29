@@ -15,6 +15,16 @@ authors:
 repository-code: "https://github.com/siderix/swifi"
 url: "https://siderix.io"
 license: CERN-OHL-S-2.0
+identifiers:
+  - type: doi
+    value: "10.48550/arXiv.2612.44380"
+    description: "arXiv preprint DOI"
+  - type: url
+    value: "https://arxiv.org/abs/2612.44380"
+    description: "arXiv abstract page"
+  - type: other
+    value: "arXiv:2612.44380"
+    description: "arXiv identifier"
 keywords:
   - Wi-Fi 8
   - Wi-Fi 7
@@ -27,3 +37,27 @@ keywords:
   - FPGA
   - Rust
   - Siderix
+preferred-citation:
+  type: article
+  title: "SWiFi: An Open-Source Wi-Fi 8 System Compiled with Siderix"
+  authors:
+    - family-names: Zhao
+      given-names: Wuqiong
+      email: wqzhao@ucsd.edu
+      affiliation: "University of California San Diego"
+    - family-names: Zhang
+      given-names: Xinyu
+      email: xyzhang@ucsd.edu
+      affiliation: "University of California San Diego"
+  journal: "arXiv preprint arXiv:2612.44380"
+  year: 2026
+  month: 12
+  doi: "10.48550/arXiv.2612.44380"
+  url: "https://arxiv.org/abs/2612.44380"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.44380"
+      description: "arXiv identifier"
+    - type: url
+      value: "https://siderix.github.io/swifi/swifi-paper.pdf"
+      description: "Hosted PDF mirror"

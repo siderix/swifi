@@ -11,7 +11,7 @@ SWiFi implements a standalone dual-band Simultaneous Transmit and Receive (STR) 
 | **FPGA PL Fabric (`rtl/core/swifi.v`)** | `250 MHz` single core clock (`500 MHz` SD-FEC) | Dual-band Link 0 + Link 1 OFDM/DSSS PHYs, 16 QC-LDPC codes on 2× SD-FEC, CSMA/CA, autonomous `16.0 us` OFDM / `10.0 us` DSSS SIFS replies, CPU-bypass `100 GbE` PL data plane, URAM A-MPDU aggregation (`395.3 kB` DL / `64 KiB` UL), cut-through inline WPA3 AEAD, STR MLO / UHR-DUP dispatch & deduplication, and zero-backpressure CSI export |
 | **ARM Cortex-A53 Linux (`sw/swifi/`)** | Dual 64-bit AXI DMA (`HP0` / `HP1`), AXI-Lite CSRs | IEEE 802.11 High-MAC & MLD management, WPA2/WPA3-SAE + 802.11w PMF, ARF rate adaptation, airtime-bounded TCP pacing, RFC 2131 DHCPv4, ARP/NAT, `1 GbE` (`eth0`) compatibility routing, IEEE 802.11bf CIR/Doppler/respiration DSP, and embedded OpenAPI 3.0 web dashboard |
 
-See [module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf) for the full Siderix compiler-emitted hardware call graph (`63` functions, `76` modules, `77` instances) and per-submodule resource footprint, and the [SWiFi technical paper (PDF)](https://siderix.github.io/swifi/swifi-paper.pdf) for complete protocol details.
+See [module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf) for the full Siderix compiler-emitted hardware call graph (`63` functions, `76` modules, `77` instances) and per-submodule resource footprint, and the [SWiFi technical paper](https://arxiv.org/abs/2612.44380) ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)) for complete protocol details.
 
 ## 2. Dual-Band Multi-Generation PHY
 

@@ -1,6 +1,6 @@
 # SWiFi Verification & Live Evaluation Summary
 
-Complete experimental methodology and analysis are presented in the accompanying paper ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)).
+Complete experimental methodology and analysis are presented in the accompanying [arXiv paper](https://arxiv.org/abs/2612.44380) ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)).
 
 ![SWiFi Live Over-the-Air Evaluation Results on AMD RFSoC 4x2](assets/swifi_eval.png)
 

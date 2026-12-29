@@ -1,6 +1,7 @@
 # SWiFi: An Open-Source Wi-Fi 8 System Compiled with Siderix
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2612.44380"><img src="https://img.shields.io/badge/arXiv-2612.44380-B31B1B.svg" alt="arXiv:2612.44380"></a>
   <a href="https://siderix.github.io/swifi/swifi-paper.pdf"><img src="https://img.shields.io/badge/Paper-PDF-B31B1B.svg" alt="Paper PDF"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/HW_Lic-CERN--OHL--S_v2-blue.svg" alt="HW License: CERN-OHL-S-2.0"></a>
   <a href="LICENSES/GPL-3.0-or-later.txt"><img src="https://img.shields.io/badge/SW_Lic-GPLv3%2B-blue.svg" alt="SW License: GPL-3.0-or-later"></a>
@@ -18,7 +19,7 @@
 
 One persistent Siderix-compiled FPGA fabric (`swifi`) integrates multi-generation IEEE 802.11a/b/g/n/ax/be (Wi-Fi 7) and draft P802.11bn (Wi-Fi 8 UHR) PHYs, deadline-compliant hardware CSMA/CA and autonomous SIFS replies, a **CPU-bypass 100 GbE PL data plane** with hardware A-MPDU aggregation, 256-bit BlockAck, and dual-band STR MLO striping, **line-rate cut-through inline encryption** (`AES-128-CCMP` / `AES-256-GCMP`), and strictly non-blocking **IEEE 802.11bf CSI export**. On the embedded ARM Cortex-A53 Linux processor, a single statically linked `swifi` runtime handles High-MAC/MLD, WPA3-SAE, DHCPv4, on-device ISAC DSP, an interactive web control dashboard, and compatibility routing for the onboard 1 GbE RJ45 port.
 
-In live over-the-air evaluation on AMD RFSoC 4x2 against an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13), SWiFi's single **160 MHz 5 GHz link** sustains **1000+ Mbps** encrypted throughput (**`1125.6 Mb/s`** WPA3-SAE 4096-QAM UDP, **`667.3 Mb/s`** TCP) with **`3.15 ms`** loaded RTT, zero-blackout dual-band **UHR-DUP** failover, and concurrent **160 MHz IEEE 802.11bf ISAC** across **`75.6 GB`** of continuous traffic with zero hardware drops. Read the full technical paper ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)) or browse the concise documentation under [docs/](docs/architecture.md) and the compiled module hierarchy ([module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf)).
+In live over-the-air evaluation on AMD RFSoC 4x2 against an unmodified commercial Wi-Fi 7 smartphone (OnePlus 13), SWiFi's single **160 MHz 5 GHz link** sustains **1000+ Mbps** encrypted throughput (**`1125.6 Mb/s`** WPA3-SAE 4096-QAM UDP, **`667.3 Mb/s`** TCP) with **`3.15 ms`** loaded RTT, zero-blackout dual-band **UHR-DUP** failover, and concurrent **160 MHz IEEE 802.11bf ISAC** across **`75.6 GB`** of continuous traffic with zero hardware drops. See the **[SWiFi Paper](https://arxiv.org/abs/2612.44380)** ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)) for full technical and evaluation details, or browse the concise documentation under [docs/](docs/architecture.md) and the compiled module hierarchy ([module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf)).
 
 ---
 
@@ -88,7 +89,7 @@ SWiFi embeds an offline-capable web control dashboard and OpenAPI 3.0 REST/SSE s
 | [sw/swifi/](sw/swifi/) | Standalone Rust ARM Linux system runtime, High-MAC/MLD, WPA3-SAE, ISAC DSP, and embedded web console (`GPL-3.0-or-later`) |
 | [tools/](tools/) | Formal zero-perturbation OTA benchmark suite and unit tests ([tools/README_BENCH.md](tools/README_BENCH.md)) |
 | [sim/](sim/) | Lightweight Verilog primitive stubs for offline `iverilog` syntax and hierarchy verification |
-| [docs/](docs/) | Technical paper ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)), concise [architecture](docs/architecture.md), [evaluation](docs/evaluation.md), and [build/verification](docs/build-and-verification.md) guides, and Siderix hardware call hierarchy ([module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf)) |
+| [docs/](docs/) | Technical paper ([arXiv](https://arxiv.org/abs/2612.44380) · [hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf)), concise [architecture](docs/architecture.md), [evaluation](docs/evaluation.md), and [build/verification](docs/build-and-verification.md) guides, and Siderix hardware call hierarchy ([module_hierarchy.pdf](https://siderix.github.io/swifi/module_hierarchy.pdf)) |
 
 ---
 
@@ -120,6 +121,19 @@ See [deploy/README.md](deploy/README.md) for RFSoC 4x2 board deployment instruct
 
 ## Citation & Acknowledgments
 
-SWiFi is developed at the **University of California San Diego** by **[Wuqiong Zhao](https://wqzhao.org)** and **[Xinyu Zhang](https://xyzhang.ucsd.edu)**, supported in part by **NSF under Grant CNS-2346550**, and compiled with **[Siderix](https://siderix.io)**.
+If you use SWiFi in academic or industrial work, please cite the accompanying **[arXiv paper](https://arxiv.org/abs/2612.44380)** ([hosted PDF](https://siderix.github.io/swifi/swifi-paper.pdf); see [CITATION.cff](CITATION.cff)):
 
-The full SWiFi technical paper is available at [siderix.github.io/swifi/swifi-paper.pdf](https://siderix.github.io/swifi/swifi-paper.pdf) (see [CITATION.cff](CITATION.cff) for repository citation metadata).
+```bibtex
+@article{zhao2026swifi,
+  title         = {{SWiFi}: An Open-Source {Wi-Fi 8} System Compiled with {Siderix}},
+  author        = {Zhao, Wuqiong and Zhang, Xinyu},
+  journal       = {arXiv preprint arXiv:2612.44380},
+  year          = {2026},
+  eprint        = {2612.44380},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2612.44380},
+  url           = {https://arxiv.org/abs/2612.44380}
+}
+```
+
+SWiFi is developed at the **University of California San Diego** by **[Wuqiong Zhao](https://wqzhao.org)** and **[Xinyu Zhang](https://xyzhang.ucsd.edu)**, supported in part by **NSF under Grant CNS-2346550**, and compiled with **[Siderix](https://siderix.io)**.
